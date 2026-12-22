@@ -36,13 +36,13 @@ export function makeMaterial(o: TqOpts): TqMat {
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON)
     f = f.replace('#include <map_fragment>', /* glsl */`
       if(tqClip>.5&&vW.y<.01) discard;
-      ${o.wall ? `if(tqClip<.5){ vec3 cd=tqPl+vec3(0.,1.,0.)-tqCam; float cl=length(cd); cd/=cl; float t=dot(vW-tqCam,cd); float d=length(vW-tqCam-cd*t); float k=smoothstep(3.1,1.7,d)*smoothstep(-.4,-1.6,t-cl)*smoothstep(.25,.7,vW.y); if(k>.02 && h21(floor(gl_FragCoord.xy))<k*.93) discard; }` : ''}
+      ${o.wall ? `if(tqClip<.5){ vec3 cd=tqPl+vec3(0.,1.,0.)-tqCam; float cl=length(cd); cd/=cl; float t=dot(vW-tqCam,cd); float d=length(vW-tqCam-cd*t); float k=smoothstep(2.5,2.12,d+.18*sin(atan(vW.x-tqPl.x,vW.y)*3.))*smoothstep(-.3,-.9,t-cl)*smoothstep(.28,.42,vW.y); if(k>.02 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k*1.02) discard; }` : ''}
       bool scr=vL>31.5; float lay=min(vL,31.); vec4 tA=texture(tqAlb,vec3(vU,scr?0.:lay)), tS=texture(tqSurf,vec3(vU,scr?0.:lay));
       vec3 vcl=pow(vC.rgb,vec3(2.2)); float env=step(15.5,lay); vec3 alb=scr?vec3(.01):mix(vcl*tA.rgb*4.4,tA.rgb*vcl,env);
       float mac=fb(vW.xz*.45+vW.y*.3); alb*=mix(1.,.55+.8*mac,.55*env+.25);
       float ao=vC.a*mix(1.,tS.a,.9); float met=scr?0.:(lay<.5?vR.y:tA.a); float rou=clamp(tS.b+(vR.x-.6)*.45,.05,1.);
       vec2 nm=scr?vec2(0.):(tS.rg*2.-1.); float pud=0.;
-      vec3 gn=normalize(cross(dFdx(vW),dFdy(vW)));
+      vec3 gx=cross(dFdx(vW),dFdy(vW)); vec3 gn=gx/max(length(gx),1e-9);
       float up=smoothstep(.75,.97,abs(gn.y));
       ${o.floor ? `{ float pn=fb(vW.xz*.33+11.)+.16*(1.-tS.a)-.05*fb(vW.xz*3.); pud=smoothstep(.56-.2*tqWet,.66-.2*tqWet,pn)*step(.05,tqWet); float damp=tqWet*(.45+.55*smoothstep(.3,.6,pn)); alb*=mix(1.,.5,damp); rou=mix(rou,rou*.5,damp); rou=mix(rou,.035,pud); nm*=mix(1.,.06,pud);
          float rp=0.; for(int i=0;i<2;i++){ vec2 q=vW.xz*1.7+float(i)*31.7; vec2 c=floor(q); float r=h21(c); vec2 e=fract(q)-.5-(vec2(h21(c+3.),h21(c+9.))-.5)*.5; float ph=fract(tqTime*.55+r*7.); float d=length(e); rp+=step(.72,r)*sin((d-ph*.5)*70.)*smoothstep(.05,0.,abs(d-ph*.5))*(1.-ph); } nm+=normalize(vW.xz-tqCam.xz)*rp*.35*pud; }`
@@ -64,15 +64,16 @@ export function makeMaterial(o: TqOpts): TqMat {
         vec3 F0=mix(vec3(.04),diffuseColor.rgb,metalnessFactor); vec3 H=normalize(Ldir+Vw); float r=max(roughnessFactor,.09), a2=r*r*r*r; float nh=max(dot(Nw,H),0.), nv=clamp(dot(Nw,Vw),.05,1.), nL=max(nl,0.); float dd=nh*nh*(a2-1.)+1.; float D=a2/(3.14159*dd*dd+1e-5); float k2=(r+1.)*(r+1.)/8.; float vis=1./((nL*(1.-k2)+k2)*(nv*(1.-k2)+k2)*4.); vec3 F=F0+(1.-F0)*pow(1.-clamp(dot(H,Vw),0.,1.),5.);
         reflectedLight.indirectSpecular+=min(Lc*F*D*vis*nL*2.2,vec3(6.))*foc*ao*hf;
         vec3 R=reflect(-Vw,Nw); vec3 rc=lmc(vW+vec3(R.x,0.,R.z)*(1.2+2.*(1.-r)))*(.35+.65*(1.-r)); reflectedLight.indirectSpecular+=rc*(F0+(max(vec3(1.-r),F0)-F0)*pow(1.-nv,5.))*ao*hf*(.6+.8*metalnessFactor); }
-      ${o.creature ? `{ float fr=pow(1.-clamp(dot(Nw,Vw),0.,1.),3.2); reflectedLight.indirectSpecular+=(Lc*.9+vec3(.05,.08,.1))*fr*(.4+.6*max(Nw.y,0.))*ao+oRim*fr*1.6; }` : ''}`)
-    f = f.replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=1.; reflectedLight.directDiffuse*=mix(1.,ao,.6); reflectedLight.directSpecular*=ao;')
+      ${o.creature ? `{ float ll=.35+.65*clamp(dot(Lc,vec3(.33))*1.4,0.,1.); vec3 Kd=normalize(vec3(.05,.75,.95)), Bd=normalize(vec3(-.62,.5,-.62)); float kd=max(dot(Nw,Kd),0.); reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.97,.93)*kd*.62*ll*ao*(1.-metalnessFactor*.6); vec3 Hk=normalize(Kd+Vw); float rk=max(roughnessFactor,.22); reflectedLight.indirectSpecular+=(vec3(.04)+diffuseColor.rgb*metalnessFactor)*pow(max(dot(Nw,Hk),0.),2./(rk*rk*rk*rk)+1.)*(.25/(rk*rk))*ll*ao; float bk=max(dot(Nw,Bd),0.); reflectedLight.indirectSpecular+=(mix(vec3(.75,.88,1.),normalize(Lc+.05)*1.4,.45))*bk*bk*(1.-.55*max(dot(Nw,Vw),0.))*.85*ll*mix(1.,ao,.5); }
+      { float fr=pow(1.-clamp(dot(Nw,Vw),0.,1.),3.2); reflectedLight.indirectSpecular+=(Lc*.9+vec3(.05,.08,.1))*fr*(.4+.6*max(Nw.y,0.))*ao+oRim*fr*1.6; }` : ''}`)
+    f = f.replace('#include <aomap_fragment>', `reflectedLight.directDiffuse*=mix(1.,ao,.6); reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(${o.floor ? '.7' : '3.'}))*ao;`)
     f = f.replace('#include <opaque_fragment>', /* glsl */`
       ${o.floor && o.quality > 1 ? `if(tqReflOn>.5){ vec2 su=gl_FragCoord.xy/tqRes; vec2 off=(Nw.xz)*vec2(.05,.05); vec2 e=min(su,1.-su); off*=smoothstep(0.,.08,min(e.x,e.y)); float lod=clamp(roughnessFactor*7.5,0.,6.); vec3 rf=max(textureLod(tqRefl,vec2(su.x,su.y)+off,lod).rgb,vec3(0.)); float nv=clamp(dot(Nw,Vw),0.,1.); float fr=mix(.055,.42,pud)+pow(1.-nv,4.)*.6; outgoingLight+=min(rf,vec3(9.))*fr*(1.-.75*smoothstep(.12,.6,roughnessFactor))*mix(1.,ao,.5); }` : ''}
       outgoingLight+=oFlash;
       #include <opaque_fragment>`)
     f = f.replace('#include <fog_fragment>', /* glsl */`{ vec3 rd=normalize(tqCam-vW); vec3 sc=vec3(0.);
       ${o.quality > 1 ? `for(int i=0;i<5;i++){ float t=.5+float(i)*.95; vec3 p=vW+rd*t; float n=.55+.9*vn(p.xz*.55+vec2(tqTime*.12,p.y*.7)); sc+=lmc(p)*exp(-max(p.y,0.)*.42)*n; } sc*=.2;` : `vec3 p=vW+rd*1.6; sc=lmc(p)*.62;`}
-      float dp=length(vW.xz-tqPl.xz); float fg=smoothstep(11.,27.,dp)*.92; float dn=smoothstep(0.,-16.,vW.y); gl_FragColor.rgb=mix(gl_FragColor.rgb,tqFogC,max(fg*.8,dn)); if(tqClip>.5) gl_FragColor.rgb=min(max(gl_FragColor.rgb,vec3(0.)),vec3(24.)); gl_FragColor.rgb+=sc*tqHazeK*tqHaze*(1.+.8*fg); }`)
+      float dp=length(vW.xz-tqPl.xz); float fg=smoothstep(11.,27.,dp)*.92; float dn=smoothstep(0.,-16.,vW.y); gl_FragColor.rgb=mix(gl_FragColor.rgb,tqFogC,max(fg*.8,dn)); if(tqClip>.5) gl_FragColor.rgb=min(max(gl_FragColor.rgb,vec3(0.)),vec3(24.)); gl_FragColor.rgb+=sc*tqHazeK*tqHaze*(1.+.8*fg); uvec3 bt=floatBitsToUint(gl_FragColor.rgb)&uvec3(0x7f800000u); if(any(equal(bt,uvec3(0x7f800000u)))) gl_FragColor=vec4(0.,0.,0.,1.); gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,80.); }`)
     s.fragmentShader = f
   }
   m.customProgramCacheKey = () => `tq2${o.floor ? 'f' : ''}${o.wall ? 'w' : ''}${o.creature ? 'c' : ''}${o.ghost ? 'g' : ''}${o.quality}`

@@ -5,7 +5,8 @@ import { CELL } from '../sim/level'
 export function bakeLight(L: Level, res: number) {
   const W = L.w * CELL, N = res, px = W / N, rgb = new Float32Array(N * N * 3), dir = new Float32Array(N * N * 4), M = L.nw / N
   const occ = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let t = 0; const a = Math.floor(x * M), b = Math.floor(y * M), k = Math.max(1, Math.ceil(M)); for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) t |= L.tall[(b + j) * L.nw + a + i]; occ[y * N + x] = t }
-  for (const l of L.lights) {
+  for (const l0 of L.lights) {
+    const m0 = Math.max(l0.r, l0.g, l0.b), l = { ...l0, r: l0.r * .72 + m0 * .28, g: l0.g * .72 + m0 * .28, b: l0.b * .72 + m0 * .28 }
     const R = l.rad, x0 = Math.max(0, Math.floor((l.x - R) / px)), x1 = Math.min(N - 1, Math.ceil((l.x + R) / px)), y0 = Math.max(0, Math.floor((l.z - R) / px)), y1 = Math.min(N - 1, Math.ceil((l.z + R) / px)), lx = l.x / px - .5, ly = l.z / px - .5
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const dx = x - lx, dy = y - ly, d = Math.hypot(dx, dy) * px; if (d > R) continue

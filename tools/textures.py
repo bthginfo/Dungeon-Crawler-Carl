@@ -94,8 +94,8 @@ def rubber():
     p = noise(47, 80, 480, .3); f = fbm(48); save('rubber', G(.48+.03*p+.06*f), p*.0008, .8+.06*p+.08*f)
 # ---- set 1: Vorabend (flooded metro)
 def s1_floor():
-    d, c, fu, fv = grid(2, 2, .5); f = fbm(50); e = S(.0022, .0055, d); v, i = vor(51, 20); wob = np.abs(noise(52, 8, 240, 1.)); crack = 1-S(0, .0032, v[1]-v[0]+.005*wob); crack *= S(.0, .4, noise(53, 1, 4, 1)); chip = S(.55, .62, noise(56, 14, 240, 1.)*.7+(1-S(.0, .03, d))*.55); p = noise(54, 60, 420, .4); st = S(-.2, .9, noise(55, 2, 60, 1.25)); sc = scratches(57, 90, (.03, .25)); oil = S(.55, .9, noise(58, 2, 14, 1.2))
-    a = np.broadcast_to(C('#77746f'), (N, N, 3))*(1+.2*(rnd(4, c)-.5)+.12*p+.12*f+.1*sc)[..., None]; a = mix(a, C('#9a968c'), chip*.35); a = mix(a, C('#1c1a18'), np.clip(1-e+crack, 0, 1)*.9); a = mix(a, C('#332d26'), st*.6); a = mix(a, C('#17171a'), oil*.55); save('s1_floor', a, e*.005-crack*.007-chip*.004*(1+.4*p)+f*.002+p*.0007, .66+.12*p+.15*(1-e)-.22*st-.3*oil)
+    d, c, fu, fv = grid(2, 2, 0.); f = fbm(50); e = S(.0022, .0055, d); v, i = vor(51, 20); wob = np.abs(noise(52, 8, 240, 1.)); crack = 1-S(0, .0032, v[1]-v[0]+.005*wob); crack *= S(.0, .4, noise(53, 1, 4, 1)); chip = .7*S(.62, .7, noise(56, 14, 240, 1.)*.7+(1-S(.0, .03, d))*.55); p = noise(54, 60, 420, .4); st = S(-.2, .9, noise(55, 2, 60, 1.25)); sc = scratches(57, 90, (.03, .25)); oil = S(.55, .9, noise(58, 2, 14, 1.2))
+    a = np.broadcast_to(C('#77746f'), (N, N, 3))*(1+.2*(rnd(4, c)-.5)+.12*p+.12*f+.1*sc)[..., None]; a = mix(a, C('#9a968c'), chip*.35); a = mix(a, C('#1c1a18'), np.clip(1-e+crack, 0, 1)*.9); a = mix(a, C('#332d26'), st*.3); a = mix(a, C('#17171a'), oil*.2); save('s1_floor', a, e*.005-crack*.007-chip*.004*(1+.4*p)+f*.002+p*.0007, .66+.12*p+.15*(1-e)-.22*st-.3*oil)
 def s1_plate():
     n = 10; u = xx*n; v = yy*n; h = np.zeros((N, N))
     for ox, oy, a in ((0, 0, .78), (.5, .5, -.78)):

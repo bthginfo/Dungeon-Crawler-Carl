@@ -42,8 +42,8 @@ const vorabend: Decor = (b, r) => {
   // walls
   wallLine(b, r, (x, z, rot, side, i) => {
     const o = side === 'N' ? { dx: 0, dz: 1 } : { dx: 1, dz: 0 }; const q = rng.next(), at = (d: number) => [x + o.dx * d, z + o.dz * d] as const
-    if (q < .16) { b.prop('u_poster', x, z, rot); const [a, c] = at(.9); b.light(a, 1.8, c, rng.pick([P.a, '#ff3f88']), 5.5, 1.3) }
-    else if (q < .28) { b.prop('u_neon', x, z, rot); const [a, c] = at(1); b.light(a, 2, c, rng.chance(.6) ? P.a : P.b, 7, 1.7, rng.chance(.25) ? { flick: 1 } : {}) }
+    if (q < .16) { b.prop('u_poster', x, z, rot); const [a, c] = at(.9); b.light(a, 1.8, c, rng.pick([P.a, P.b, P.c]), 4.2, .95) }
+    else if (q < .28) { b.prop('u_neon', x, z, rot); const [a, c] = at(1); b.light(a, 2, c, rng.chance(.5) ? P.a : P.b, 5, 1.2, rng.chance(.25) ? { flick: 1 } : {}) }
     else if (q < .42) b.prop('u_pipes', x, z, rot); else if (q < .6) b.prop('u_cables', x, z, rot)
     if (r.kind === 'start' || r.kind === 'exit') return
     const p = rng.next(), [a, c] = at(.55)
@@ -53,12 +53,13 @@ const vorabend: Decor = (b, r) => {
     else if (p < .26) { const [d, e] = at(.7); if (b.free(d, e, .6)) b.prop('u_vent', d, e, rot, { block: .65 }) }
     else if (p < .33 && b.free(a, c, .6)) b.prop('u_trash', a, c, rng.range(-.4, .4) + rot, { block: .5 })
   })
-  if (r.kind !== 'boss' && r.kind !== 'start' && rng.chance(.55)) { const s = b.spot(r, .9); if (s) { b.prop('u_holo', s.x, s.z, rng.chance(.5) ? 0 : PI / 2, { block: .55, tall: true }); b.light(s.x + .7, 1.8, s.z + .7, P.a, 8, 1.6); b.light(s.x - .6, 1.8, s.z - .3, P.b, 5, .9) } }
+  if (r.kind !== 'boss' && r.kind !== 'start' && rng.chance(.55)) { const s = b.spot(r, .9); if (s) { b.prop('u_holo', s.x, s.z, rng.chance(.5) ? 0 : PI / 2, { block: .55, tall: true }); b.light(s.x + .7, 1.8, s.z + .7, P.a, 5, 1.1); b.light(s.x - .6, 1.8, s.z - .3, P.b, 4, .8) } }
   if (rng.chance(.4)) { const s = b.spot(r, .8); if (s) b.prop('u_sign', s.x, s.z, rng.range(-.3, .6), { block: .2 }) }
   scatter(b, r, [['crate', .48, 3, false, true], ['barrel', .34, 3, false, true], ['u_bin', .3, 1.5, false, true], ['oldtv', .38, 1, false, true], ['cabledrum', .5, .8], ['flightcase', .6, .8], ['sandbags', .5, .7], ['studiocam', .45, .4], ['u_barrier', .75, 1.2], ['u_rubble', .55, 1.4]], r.kind === 'boss' ? 5 : r.kind === 'start' ? 2 : rng.int(6, 11))
   for (let i = 0; i < r.w * r.h / 5.5; i++) { const x = (r.x + rng.range(.5, r.w - .5)) * CELL, z = (r.z + rng.range(.5, r.h - .5)) * CELL; if (b.at(Math.floor(x / CELL), Math.floor(z / CELL))) b.prop(rng.weighted(['u_litter', 'u_floorcable', 'u_grate', 'u_hazard'], m => ({ u_litter: 5, u_floorcable: 2.2, u_grate: 1.3, u_hazard: 1 })[m]!), x, z, rng.chance(.5) ? rng.range(0, 6) : PI / 2 * rng.int(0, 3), { s: rng.range(.9, 1.2) }) }
-  // cool fill so no room is a black hole
-  for (let i = 0; i < Math.ceil(r.w * r.h / 34); i++) b.light((r.x + rng.range(1, r.w - 1)) * CELL, 4.2, (r.z + rng.range(1, r.h - 1)) * CELL, rng.pick([P.b, '#4a86c8', P.c, P.a]), 9, .8)
+  // believable working light: one white temperature per room, neon only accents it
+  const base = rng.pick(['#dbe9f5', '#cfe4f0', '#ffd9ad', '#ffe6c8', '#bfdcea']), nx = Math.max(1, Math.round(r.w / 4.5)), nz = Math.max(1, Math.round(r.h / 4.5)); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (nx * nz > 1 && rng.chance(.18)) continue; b.light((r.x + r.w * (i + .5) / nx) * CELL + rng.range(-.6, .6), 3.9, (r.z + r.h * (j + .5) / nz) * CELL + rng.range(-.6, .6), base, 8.5, rng.range(1.15, 1.7), rng.chance(.08) ? { flick: 1 } : {}) }
+  b.light((r.x + rng.range(1, r.w - 1)) * CELL, 4, (r.z + r.h - 1) * CELL, rng.pick([P.b, '#4a86c8', P.c]), 8, .8)
 }
 const hub: Decor = (b, r) => {
   const P = PAL[0]; for (const w of b.L.walls) w.layer = w.side === 'N' ? 1 : 2
@@ -73,6 +74,6 @@ const hub: Decor = (b, r) => {
   put('flightcase', W - 1.4, 9, 1.3, .6); put('flightcase', W - 1.6, 11, 1.7, .6); put('studiocam', W - 3.4, 15.4, 2.4, .45); put('lampstand', 11.6, 14.6, 2.6, .35); b.light(x0 + 11.4, 2, z0 + 13.6, P.warm, 7, 1.2); put('cabledrum', 3.4, 15.6, .4, .5); put('u_trash', W - 2, 6.6, -.6, .6); put('u_generator', W - 1.7, 13.4, -PI / 2, .9)
   put('u_poster', 8, 0, 0, 0); put('u_cables', 2, 0, 0, 0); put('u_neon', 15, 0, 0, 0); b.light(x0 + 15, 2, z0 + 1, P.c, 6, 1.4); put('u_pipes', 0, 3, PI / 2, 0); put('u_cables', 0, 9, PI / 2, 0); put('u_poster', 0, 16, PI / 2, 0)
   b.poi('npc', x0 + 5.6, z0 + 2.4, .6, 'ohm'); b.poi('npc', x0 + W - 4.6, z0 + 2.75, .1, 'pfand'); b.poi('npc', x0 + 12.4, z0 + 7.6, .6, 'glanz'); b.poi('npc', x0 + W - 5.8, z0 + 8.6, .6, 'doc')
-  for (const [x, z] of [[6, 7], [13, 6], [16, 12], [8, 14]]) b.light(x0 + x, 4.4, z0 + z, '#5a8fc0', 11, .7)
+  for (const [x, z, c, k] of [[5, 6, '#ffdcb0', 1.2], [12, 6, '#dcecf8', 1.1], [16, 11, '#ffe2c0', 1.1], [7, 13, '#bfe0f5', 1.1], [12, 13, '#cfe4f0', .9]] as [number, number, string, number][]) b.light(x0 + x, 4.2, z0 + z, c, 9, k)
 }
 export const SET_DECOR: Record<number, Decor> = { 0: hub, 1: vorabend }
