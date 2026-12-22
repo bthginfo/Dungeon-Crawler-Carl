@@ -181,6 +181,7 @@ class Model:
         return s.add(bm, mat, bone, loc, rot, scale, mirror=mirror, angle=angle)
     def blob(s, balls, mat, bone='root', voxel=.03, smooth=6, ratio=.35, noise=0., seed=0, weights=None, mirror=False, angle=70):
         """Organic shape: union of ellipsoids [(loc, r or (rx,ry,rz)),...], voxel-remeshed, smoothed, decimated."""
+        if s.lod < 1: voxel *= 1+(1-s.lod)*1.1
         bm = bmesh.new()
         for loc, r in balls:
             r = (r, r, r) if not hasattr(r, '__len__') else r

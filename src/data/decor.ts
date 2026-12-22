@@ -4,6 +4,10 @@ type Decor = (b: LevelBuilder, r: Room) => void
 export const PAL: Record<number, { a: string; b: string; c: string; warm: string; fog: string; key: string }> = {
   0: { a: '#ff9a4a', b: '#19c8ff', c: '#ff2a6d', warm: '#ffb872', fog: '#0a1016', key: '#8fb6d8' },
   1: { a: '#ff1f6b', b: '#12d0ff', c: '#ff8a1c', warm: '#ffb060', fog: '#070d14', key: '#7fa8d0' },
+  2: { a: '#ff7a1c', b: '#4aa8ff', c: '#ff3a2a', warm: '#ffb45e', fog: '#120c09', key: '#c9a88a' },
+  3: { a: '#5affa0', b: '#5ab8ff', c: '#ff5ac0', warm: '#ffc65a', fog: '#07110d', key: '#8fc4b4' },
+  4: { a: '#8fe0ff', b: '#ff2f4a', c: '#ffb84a', warm: '#ffcf90', fog: '#0b131c', key: '#9cc0e4' },
+  5: { a: '#ff1f3c', b: '#8a5aff', c: '#dfe8ff', warm: '#ff8a7a', fog: '#08080d', key: '#96a0c8' },
 }
 const PI = Math.PI
 /** shared set pieces */
@@ -73,7 +77,71 @@ const hub: Decor = (b, r) => {
   put('automat', .6, 13.6, PI / 2, .6, { tall: true }); b.light(x0 + 1.6, 1.4, z0 + 13.6, P.warm, 4, 1); put('applause', W - 5, 13.6, -.5, .5); b.light(x0 + W - 5, 2, z0 + 14.2, '#ff3a2a', 6, 1.2)
   put('flightcase', W - 1.4, 9, 1.3, .6); put('flightcase', W - 1.6, 11, 1.7, .6); put('studiocam', W - 3.4, 15.4, 2.4, .45); put('lampstand', 11.6, 14.6, 2.6, .35); b.light(x0 + 11.4, 2, z0 + 13.6, P.warm, 7, 1.2); put('cabledrum', 3.4, 15.6, .4, .5); put('u_trash', W - 2, 6.6, -.6, .6); put('u_generator', W - 1.7, 13.4, -PI / 2, .9)
   put('u_poster', 8, 0, 0, 0); put('u_cables', 2, 0, 0, 0); put('u_neon', 15, 0, 0, 0); b.light(x0 + 15, 2, z0 + 1, P.c, 6, 1.4); put('u_pipes', 0, 3, PI / 2, 0); put('u_cables', 0, 9, PI / 2, 0); put('u_poster', 0, 16, PI / 2, 0)
-  b.poi('npc', x0 + 5.6, z0 + 2.4, .6, 'ohm'); b.poi('npc', x0 + W - 4.6, z0 + 2.75, .1, 'pfand'); b.poi('npc', x0 + 12.4, z0 + 7.6, .6, 'glanz'); b.poi('npc', x0 + W - 5.8, z0 + 8.6, .6, 'doc')
+  b.poi('npc', x0 + 5.6, z0 + 2.4, .6, 'ohm'); b.poi('npc', x0 + W - 4.6, z0 + 2.75, .1, 'pfand'); b.poi('npc', x0 + 12.4, z0 + 7.6, .6, 'glanz'); b.poi('npc', x0 + W - 5.8, z0 + 8.6, .6, 'doc'); b.poi('npc', x0 + 10.4, z0 + 11.8, .6, 'mika')
   for (const [x, z, c, k] of [[5, 6, '#ffdcb0', 1.2], [12, 6, '#dcecf8', 1.1], [16, 11, '#ffe2c0', 1.1], [7, 13, '#bfe0f5', 1.1], [12, 13, '#cfe4f0', .9]] as [number, number, string, number][]) b.light(x0 + x, 4.2, z0 + z, c, 9, k)
 }
-export const SET_DECOR: Record<number, Decor> = { 0: hub, 1: vorabend }
+/** recipe for one world: what stands in the middle, on the walls, along them and on the floor */
+type Lit = [col: string, y: number, rad: number, k: number, flick?: boolean]
+interface Theme {
+  big: { m: string; w: number; hw: number; block: number; tall: boolean; lit?: Lit }[]
+  pillar: { m: string; block: number; lit?: Lit }
+  wall: { m: string; w: number; lit?: Lit }[]; stand: { m: string; w: number; hw: number; block: number; d: number; tall: boolean; lit?: Lit }[]
+  scatter: [string, number, number, boolean?, boolean?][]; floor: [string, number][]; base: string[]; accent: string[]; n: [number, number]; k: number; pipes: number
+}
+/** a long prop blocks as a row of circles */
+function solid(b: LevelBuilder, m: string, x: number, z: number, rot: number, hw: number, block: number, tall: boolean) {
+  const n = Math.max(0, Math.ceil((hw - block) / (block * .9))), c = Math.cos(rot), s = Math.sin(rot); if (!n) { b.prop(m, x, z, rot, { block, tall }); return }
+  b.prop(m, x, z, rot); for (let i = -n; i <= n; i++) { const d = i / n * (hw - block); b.prop('_', x + c * d, z - s * d, 0, { block, tall }) }
+}
+function fits(b: LevelBuilder, x: number, z: number, rot: number, hw: number, rad: number) { const c = Math.cos(rot), s = Math.sin(rot), n = Math.ceil(hw / .8); for (let i = -n; i <= n; i++) { const d = n ? i / n * hw : 0; if (!b.free(x + c * d, z - s * d, rad)) return false } return true }
+const themed = (set: number, T: Theme): Decor => (b, r) => {
+  const { rng } = b, P = PAL[set], lit = (l: Lit | undefined, x: number, z: number) => { if (l) b.light(x, l[1], z, l[0], l[2], l[3], l[4] && rng.chance(.4) ? { flick: 1 } : {}) }
+  common(b, r, P); const layer = rng.pick([0, 0, 0, 1]); for (const w of b.L.walls) if (w.room === r.id) w.layer = rng.chance(T.pipes) ? 2 : layer
+  if (r.kind === 'boss') { for (const [i, j] of [[.15, .3], [.85, .3], [.15, .8], [.85, .8]]) { const x = (r.x + r.w * i) * CELL, z = (r.z + r.h * j) * CELL; if (b.free(x, z, .9)) { b.prop(T.pillar.m, x, z, 0, { block: T.pillar.block, tall: true }); lit(T.pillar.lit ?? [P.a, 2.4, 7, 1.3], x + .6, z + .8) } } }
+  else if (r.kind === 'combat' || r.kind === 'elite') {
+    if (rng.chance(.3)) { for (const [i, j] of [[.27, .3], [.73, .3], [.27, .72], [.73, .72]]) { const x = (r.x + r.w * i) * CELL, z = (r.z + r.h * j) * CELL; if (b.free(x, z, T.pillar.block + .3)) { b.prop(T.pillar.m, x, z, 0, { block: T.pillar.block, tall: true }); if (rng.chance(.5)) lit(T.pillar.lit, x + .5, z + .7) } } }
+    else { const B = rng.weighted(T.big, q => q.w), n = r.w >= 8 && B.hw < 1.6 ? 2 : 1; for (let i = 0; i < n; i++) { const x = r.cx + (n > 1 ? (i ? 3.1 : -3.1) : 0) + rng.range(-.5, .5), z = r.cz + rng.range(-.8, .6); if (fits(b, x, z, 0, B.hw, B.block + .35)) { solid(b, B.m, x, z, 0, B.hw, B.block, B.tall); lit(B.lit, x, z + B.block + .55) } } }
+  }
+  wallLine(b, r, (x, z, rot, side) => {
+    const dx = side === 'N' ? 0 : 1, dz = side === 'N' ? 1 : 0, busy = r.kind === 'start' || r.kind === 'exit'
+    if (!busy && rng.chance(.46)) { const s = rng.weighted(T.stand, q => q.w), X = x + dx * s.d, Z = z + dz * s.d; if (fits(b, X, Z, rot, s.hw * .85, .3)) { solid(b, s.m, X, Z, rot, s.hw, s.block, s.tall); lit(s.lit, X + dx * .9, Z + dz * .9); if (s.tall) return } }
+    if (rng.chance(.62)) { const w = rng.weighted(T.wall, q => q.w); b.prop(w.m, x, z, rot); lit(w.lit, x + dx, z + dz) }
+  })
+  scatter(b, r, T.scatter, r.kind === 'boss' ? 5 : r.kind === 'start' ? 2 : rng.int(...T.n))
+  for (let i = 0; i < r.w * r.h / 5; i++) { const x = (r.x + rng.range(.5, r.w - .5)) * CELL, z = (r.z + rng.range(.5, r.h - .5)) * CELL; if (b.at(Math.floor(x / CELL), Math.floor(z / CELL))) b.prop(rng.weighted(T.floor, q => q[1])[0], x, z, rng.range(0, 6), { s: rng.range(.9, 1.2) }) }
+  const base = rng.pick(T.base), nx = Math.max(1, Math.round(r.w / 4.5)), nz = Math.max(1, Math.round(r.h / 4.5)); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (nx * nz > 1 && rng.chance(.15)) continue; b.light((r.x + r.w * (i + .5) / nx) * CELL + rng.range(-.6, .6), 3.9, (r.z + r.h * (j + .5) / nz) * CELL + rng.range(-.6, .6), base, 8.5, rng.range(1.1, 1.6) * T.k, rng.chance(.06) ? { flick: 1 } : {}) }
+  b.light((r.x + rng.range(1, r.w - 1)) * CELL, 3.6, (r.z + r.h - 1) * CELL, rng.pick(T.accent), 8, .9)
+}
+const kitchen = themed(2, {
+  big: [{ m: 'k_stove', w: 4, hw: 1.1, block: .5, tall: false, lit: ['#ff9a4a', 1.5, 5, 1.2] }, { m: 'k_counter', w: 4, hw: 1.1, block: .45, tall: false }, { m: 'k_fryer', w: 2, hw: 1, block: 1.05, tall: false, lit: ['#ff8a2a', 1.4, 6, 1.9] }, { m: 'k_cloche', w: 1.2, hw: 1.5, block: 1.5, tall: true, lit: ['#ffc070', 2.6, 6, 1.4] }],
+  pillar: { m: 'k_oven', block: .8, lit: ['#ff8a3a', 1.3, 6, 1.6] },
+  wall: [{ m: 'k_hood', w: 3, lit: ['#ffc27a', 1.9, 5, 1.4] }, { m: 'k_pots', w: 3 }, { m: 'k_neon', w: 1, lit: ['#ff8a1c', 2, 5, 1.4, true] }, { m: 'k_door', w: 1.2, lit: ['#8fd8ff', 2.4, 4, .9] }, { m: 'u_pipes', w: 1.5 }],
+  stand: [{ m: 'k_rack', w: 3, hw: .85, block: .4, d: .55, tall: true }, { m: 'k_oven', w: 2, hw: .85, block: .6, d: .75, tall: true, lit: ['#ff8a3a', 1.2, 4.5, 1.5] }, { m: 'k_counter', w: 2, hw: 1.05, block: .45, d: .65, tall: false }, { m: 'k_stove', w: 2, hw: 1.05, block: .5, d: .7, tall: false, lit: ['#ffb060', 1.5, 4, 1.1] }, { m: 'k_hooks', w: 1.4, hw: .95, block: .35, d: .8, tall: true }],
+  scatter: [['k_veg', .6, 3], ['barrel', .34, 2, false, true], ['crate', .48, 2, false, true], ['u_bin', .3, 1.6, false, true], ['k_hooks', .5, 1, true], ['flightcase', .6, .5], ['studiocam', .45, .4], ['u_trash', .5, .8]],
+  floor: [['k_litter', 6], ['u_grate', 2], ['u_floorcable', 1]], base: ['#ffe0b8', '#e6eef0', '#ffd6a0', '#dbe8ea'], accent: [PAL[2].b, PAL[2].a, PAL[2].c], n: [5, 9], k: 1, pipes: .12,
+})
+const garden = themed(3, {
+  big: [{ m: 'g_tree', w: 3, hw: .5, block: .5, tall: true, lit: ['#7affc8', 1.8, 6, 1.2] }, { m: 'g_fountain', w: 2, hw: 1.4, block: 1.4, tall: false, lit: ['#9dff6a', 1.3, 6, 1.3] }, { m: 'g_planter', w: 3, hw: .95, block: .45, tall: false, lit: ['#ff8ad0', 1.5, 4, .8] }, { m: 'g_statue', w: 2, hw: .5, block: .55, tall: true, lit: ['#ffd9a0', 2.6, 5, 1.1] }],
+  pillar: { m: 'g_tree', block: .5, lit: ['#6affc0', 1.8, 6, 1.2] },
+  wall: [{ m: 'g_vines', w: 5 }, { m: 'g_neon', w: 1, lit: ['#5affa0', 2, 5, 1.3, true] }, { m: 'u_pipes', w: 1 }],
+  stand: [{ m: 'g_planter', w: 3, hw: .95, block: .42, d: .65, tall: false }, { m: 'g_bench', w: 1.4, hw: .85, block: .4, d: .65, tall: false }, { m: 'g_shroom', w: 2, hw: .5, block: .5, d: .8, tall: false, lit: ['#5affc8', 1.2, 4.5, 1.3] }, { m: 'g_lamp', w: 2, hw: .2, block: .2, d: .8, tall: true, lit: ['#ffc65a', 2.2, 6, 1.6] }, { m: 'g_pots', w: 2, hw: .5, block: .5, d: .7, tall: false }, { m: 'g_statue', w: 1, hw: .5, block: .5, d: .8, tall: true }],
+  scatter: [['g_fern', .35, 5], ['g_shroom', .5, 2], ['g_pots', .5, 2, false, true], ['g_lamp', .2, 1, true], ['barrel', .34, 1, false, true], ['crate', .48, 1, false, true], ['studiocam', .45, .4], ['u_rubble', .55, .8]],
+  floor: [['g_litter', 6], ['g_roots', 2.5], ['g_fern', 1]], base: ['#cfe0f4', '#bcd6ea', '#ffe2b4', '#c6e6da'], accent: [PAL[3].a, PAL[3].b, PAL[3].c], n: [7, 12], k: .95, pipes: .08,
+})
+const mall = themed(4, {
+  big: [{ m: 'w_tree', w: 2.4, hw: 1, block: .95, tall: true, lit: ['#ffc070', 1.8, 7, 1.6] }, { m: 'w_counter', w: 2, hw: 1.15, block: .45, tall: false, lit: ['#ffd8a0', 1.8, 5, 1.1] }, { m: 'w_escal', w: 1.4, hw: 1.9, block: .75, tall: true, lit: ['#8fe0ff', 2.4, 6, 1.1] }, { m: 'w_shelf', w: 3, hw: .95, block: .42, tall: true }, { m: 'w_ice', w: 1.6, hw: .6, block: .65, tall: true, lit: ['#8fe0ff', 1.5, 6, 1.6] }],
+  pillar: { m: 'w_ice', block: .65, lit: ['#8fe0ff', 1.5, 6, 1.5] },
+  wall: [{ m: 'w_window', w: 5, lit: ['#ffc88a', 1.6, 5.5, 1.5] }, { m: 'w_garland', w: 2.4, lit: ['#ffb870', 2.3, 4, .8] }, { m: 'w_neon', w: 1.2, lit: ['#8fe0ff', 2, 5, 1.3, true] }, { m: 'u_cables', w: .6 }],
+  stand: [{ m: 'w_drift', w: 3, hw: .8, block: .5, d: .5, tall: false }, { m: 'w_shelf', w: 1.4, hw: .95, block: .42, d: .65, tall: true }, { m: 'w_gifts', w: 2, hw: .6, block: .6, d: .8, tall: false }, { m: 'w_cane', w: 1.4, hw: .25, block: .28, d: .7, tall: true, lit: ['#ff4a5a', 1.5, 4, 1.1] }, { m: 'u_trash', w: .6, hw: .5, block: .5, d: .7, tall: false }],
+  scatter: [['w_gifts', .6, 2.4], ['w_drift', .8, 2], ['w_cane', .28, 1.4, true], ['crate', .48, 1.4, false, true], ['u_holo', .55, .7, true], ['w_ice', .6, .8, true], ['studiocam', .45, .4], ['barrel', .34, 1, false, true]],
+  floor: [['w_litter', 6]], base: ['#cfe2f6', '#e6e2dc', '#dce8f4', '#b8d4ee'], accent: [PAL[4].a, PAL[4].b, PAL[4].c], n: [5, 9], k: .74, pipes: .1,
+})
+const tower = themed(5, {
+  big: [{ m: 'c_desk', w: 3, hw: 1.25, block: .55, tall: false, lit: ['#9fd0ff', 1.6, 5, 1.3] }, { m: 'c_core', w: 2, hw: .95, block: 1, tall: true, lit: ['#ff3a50', 1.6, 7.5, 2] }, { m: 'c_dish', w: 1.6, hw: .9, block: .8, tall: true, lit: ['#ff4a5a', 2.2, 5, 1] }, { m: 'c_eye', w: 1.2, hw: .8, block: .6, tall: true, lit: ['#ff2a44', 1.9, 6, 1.6] }, { m: 'c_rack', w: 2, hw: .4, block: .55, tall: true, lit: ['#6ad0ff', 1.4, 4, .9] }],
+  pillar: { m: 'c_core', block: 1, lit: ['#ff3a50', 1.6, 7, 1.8] },
+  wall: [{ m: 'c_strip', w: 3, lit: ['#ff5a6a', 1.8, 5, 1.2] }, { m: 'c_screens', w: 3, lit: ['#8fc0ff', 1.8, 5, 1.4, true] }, { m: 'c_cables', w: 2.6 }],
+  stand: [{ m: 'c_rack', w: 5, hw: .4, block: .5, d: .6, tall: true, lit: ['#7ad0ff', 1.3, 3.5, .7] }, { m: 'c_tank', w: 2, hw: .5, block: .6, d: .8, tall: true, lit: ['#5affd0', 1.4, 5, 1.4] }, { m: 'c_desk', w: 1.4, hw: 1.15, block: .5, d: .75, tall: false }, { m: 'u_generator', w: 1, hw: .9, block: .7, d: .8, tall: false }],
+  scatter: [['c_barrier', .7, 2.4], ['c_chair', .32, 2, false, true], ['flightcase', .6, 1.4], ['studiocam', .45, 1.2], ['cabledrum', .5, 1], ['c_tank', .6, .8, true], ['u_holo', .55, .8, true], ['oldtv', .38, 1, false, true]],
+  floor: [['c_litter', 5], ['u_floorcable', 3], ['u_grate', 2]], base: ['#d8e0f4', '#c4cdec', '#e8e4f0', '#ffd8d0'], accent: [PAL[5].a, PAL[5].b, PAL[5].a], n: [5, 9], k: .95, pipes: .2,
+})
+export const SET_DECOR: Record<number, Decor> = { 0: hub, 1: vorabend, 2: kitchen, 3: garden, 4: mall, 5: tower }

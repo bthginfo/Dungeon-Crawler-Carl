@@ -21,7 +21,7 @@ import { BAG, canLearn, knownSkills, newProfile, power, restore, slotFor, ultOf,
 import { Rng } from '../sim/rng'
 import type { Ev, Poi } from '../sim/types'
 import { noInput } from '../sim/types'
-export const BUILT = 1
+export const BUILT = 5
 export type Screen = 'load' | 'title' | 'create' | 'intro' | 'hub' | 'run' | 'result' | 'ending'
 export type Panel = 'inv' | 'talents' | 'skills' | 'quests' | 'plan' | 'bench' | 'shop' | 'doc' | 'sponsor' | 'settings' | 'pause' | 'offer' | 'archive' | null
 export interface Hud { hp: number; max: number; sh: number; en: number; ult: number; lvl: number; xp: number; pots: number; dodge: number; maxDodge: number; dodgeT: number; q: number; tier: number; gold: number; sk: { id: string | null; cd: number; max: number; ok: boolean; ch: number }[]; use: string | null; boss: { name: string; title: string; f: number; ph: number } | null; chal: { text: string; have: number; need: number; t: number } | null; buffs: { id: string; f: number }[]; combo: number; fight: boolean; slow: boolean; mission: { text: string; done: boolean }[] }
@@ -57,20 +57,22 @@ export class Session {
   // ---------- flow
   async cut(f: () => void | Promise<void>) { if (this.busy) return; this.busy = true; fade.value = true; snd.fx('static'); await new Promise(r => setTimeout(r, 330)); try { await f() } catch (e) { console.error(e); fatal.value = String((e as Error)?.message ?? e) } await new Promise(r => setTimeout(r, 90)); fade.value = false; this.busy = false; this.lastT = performance.now() }
   clearView() { this.view?.dispose(); this.view = null; this.sim = null; toasts.value = []; voice.value = null; this.vq = []; banner.value = null; hint.value = null; offer.value = null; quoteLog.length = 0 }
-  openHub(p: Profile, title = false) { this.clearView(); this.sim = new Sim({ profile: p, ep: EPISODES[0], seed: 3, hub: true }); this.view = new GameView(this.st, this.sim, this.ov, { ev: e => this.event(e), step: () => snd.fx('step') }, false); this.applySettings(); if (!title) { profile.value = p; panel.value = null } snd.play('hub'); snd.boss = false; snd.heatT = .3; this.ctl.clear(); this.goalHub() }
+  openHub(p: Profile, title = false) { this.clearView(); this.sim = new Sim({ profile: p, ep: EPISODES[0], seed: 3, hub: true }); if (!p.flags['c:tag:koechin']) this.sim.pois = this.sim.pois.filter(q => q.tag !== 'mika'); this.view = new GameView(this.st, this.sim, this.ov, { ev: e => this.event(e), step: () => snd.fx('step') }, false); this.applySettings(); if (!title) { profile.value = p; panel.value = null } snd.play('hub'); snd.boss = false; snd.heatT = .3; this.ctl.clear(); this.goalHub() }
+  /** surfaces and cast of the hub, needed again after another set was on stage */
+  async hubAssets(p: Profile) { await Promise.all([this.lib.set(1), loadPack('props1'), p.flags['c:tag:koechin'] ? loadPack('mika') : null]) }
   start(cls: Cls, name: string) { const i = Math.max(0, slots.value.indexOf(null)); this.slot = i; const p = newProfile(cls, name, Date.now() & 0xffff); profile.value = p; for (let k = 0; k < 1; k++) this.stock(p); LS.set('tq.p' + i, JSON.stringify(p)); this.loadSlots(); void this.cut(() => { this.openHub(p); this.cam('intro'); screen.value = 'intro' }) }
-  resume(i: number) { const p = slots.value[i]; if (!p) return; this.slot = i; void this.cut(() => { if (p.shop.length === 0) this.stock(p); this.openHub(p); this.cam(''); screen.value = 'hub'; this.greet() }) }
+  resume(i: number) { const p = slots.value[i]; if (!p) return; this.slot = i; void this.cut(async () => { await this.hubAssets(p); if (p.shop.length === 0) this.stock(p); this.openHub(p); this.cam(''); screen.value = 'hub'; this.greet() }) }
   afterIntro() { this.cam(''); void this.play(EPISODES[0]) }
   async play(ep: Episode, o: { hard?: number; night?: number } = {}) {
     const p = profile.value!; panel.value = null; talk.value = null; await this.cut(async () => {
-      load.value = { f: 0, text: 'Kulisse wird aufgebaut', tip: pick(TIPS) }; const act = ep.act; await Promise.all([loadPack('mobs' + act), loadPack('boss' + act), loadPack('props' + act), this.lib.set(ep.set)]); this.clearView(); this.sim = new Sim({ profile: p, ep, seed: (Math.random() * 1e9) | 0, hard: o.hard, night: o.night }); this.view = new GameView(this.st, this.sim, this.ov, { ev: e => this.event(e), step: () => snd.fx(ep.set === 1 ? 'splash' : 'step') }, this.phys); this.applySettings(); this.lvl0 = p.lvl; this.cont = true; this.idleT = 0; snd.play('a' + act); snd.boss = false; snd.heatT = .1; this.cam(''); this.ctl.clear(); screen.value = 'run'; result.value = null; this.sayCd = 6; this.updHud()
+      load.value = { f: 0, text: 'Kulisse wird aufgebaut', tip: pick(TIPS) }; const act = ep.act; await Promise.all([loadPack('mobs' + act), loadPack('boss' + act), loadPack('props' + act), act === 2 ? loadPack('mika') : null, this.lib.set(ep.set)]); this.clearView(); this.sim = new Sim({ profile: p, ep, seed: (Math.random() * 1e9) | 0, hard: o.hard, night: o.night }); this.view = new GameView(this.st, this.sim, this.ov, { ev: e => this.event(e), step: () => snd.fx(ep.set === 1 ? 'splash' : 'step') }, this.phys); this.applySettings(); this.lvl0 = p.lvl; this.cont = true; this.idleT = 0; snd.play('a' + act); snd.boss = false; snd.heatT = .1; this.cam(''); this.ctl.clear(); screen.value = 'run'; result.value = null; this.sayCd = 6; this.updHud()
       if ((globalThis as any).__bot !== undefined) this.bot = new Bot(this.sim, (globalThis as any).__bot)
       this.warm()
     }); const id = tid++; banner.value = { id, big: ep.title, sub: `${ACTS[ep.act - 1].name}, Folge ${ep.n}`, col: ACTS[ep.act - 1].col, kind: 'epi' }; setTimeout(() => { if (banner.value?.id === id) banner.value = null }, 3400); for (const l of ep.intro) this.say(l); if (ep.id === 'a1e1' && settings.value.hints) this.hinted.clear(); else for (const k of ['move', 'atk', 'dodge']) this.hinted.add(k)
   }
   warm() { this.st.place(.5); this.st.render(.016) }
-  async home() { await this.cut(() => { const p = profile.value!; this.openHub(p); this.cam(''); screen.value = 'hub'; this.save(true); this.greet() }) }
-  quit() { this.save(true); void this.cut(() => { this.loadSlots(); this.openHub(profile.value!, true); this.cam('title'); panel.value = null; screen.value = 'title' }) }
+  async home() { await this.cut(async () => { const p = profile.value!; await this.hubAssets(p); this.openHub(p); this.cam(''); screen.value = 'hub'; this.save(true); this.greet() }) }
+  quit() { this.save(true); void this.cut(async () => { await this.hubAssets(profile.value!); this.loadSlots(); this.openHub(profile.value!, true); this.cam('title'); panel.value = null; screen.value = 'title' }) }
   greet() { const p = profile.value!; const d = QUESTS.find(q => this.qState(q) === 'ready'); if (d) hint.value = { id: 'ready', k: '', t: `${NPC[d.npc].name} wartet auf dich: „${d.name}“ ist erledigt.` }; else if (p.ep === 1 && !p.flags.h1) { p.flags.h1 = 1; this.say('k7:Das ist Garderobe 13. Ohm verbessert Ausrüstung, Frau Pfand verkauft sie. Der Aufzug hinten bringt dich zur nächsten Folge.') } }
   // ---------- quests and counters
   c(p = profile.value!) { return p.flags }
