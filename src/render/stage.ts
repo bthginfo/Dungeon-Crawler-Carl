@@ -58,7 +58,7 @@ export class Stage {
   /** true while the film shot owns the screen */
   get filming() { const c = this.cine; return !!c && c.t < c.hold + c.out * .55 }
   /** light of the evening: sun or moon, ambient, haze, how far one can see, how close the camera sits */
-  open = false; sun: [number, number, number] = [7, 22, -4]
+  torch: { x: number; z: number; f: number } | null = null; open = false; sun: [number, number, number] = [7, 22, -4]
   mood(m: import('../sim/level').Mood, open: boolean, dark = false) {
     this.open = open; const s = m.sun ?? { col: '#9dc4ff', k: .55, dir: [7, 22, -4] as [number, number, number] }; this.key.color.set(s.col); this.key.intensity = s.k; this.sun = s.dir; G.tqAmb.value.set(m.amb ?? '#000000'); if (!m.amb) G.tqAmb.value.setRGB(.02, .03, .04); G.tqHazeK.value = m.haze ?? .1; const f = m.far ?? [11, 27]; G.tqFar.value.set(f[0], f[1]); G.tqCutR.value = open ? 4.4 : 2.5; this.scene.environmentIntensity = dark ? .22 : .5; this.pitch = open ? .62 : .72
     if (this.q > 1) { const c = this.key.shadow.camera, k = open ? 24 : 15; c.left = c.bottom = -k; c.right = c.top = k; c.far = 60; c.updateProjectionMatrix() }
@@ -77,6 +77,7 @@ export class Stage {
     let best = 0, L: (typeof this.lamps)[0] | null = null; for (const l of this.lamps) { const dd = (l.x - this.focus.x) ** 2 + (l.z - this.focus.z) ** 2, w = (l.r + l.g + l.b) * l.rad / (dd + 5); if (dd > 1.2 && w > best) { best = w; L = l } }
     const e = 1 - Math.exp(-dt * 2.2), V = new THREE.Vector3(); if (L) { V.set(L.x, Math.max(L.y + 1.4, 3.4), L.z).sub(this.focus); const h = Math.hypot(V.x, V.z), m = Math.min(Math.max(h, 3), 8); V.multiplyScalar(1); V.x *= m / h; V.z *= m / h; V.y = 3 + m * .42; V.add(this.focus); this.lampP.lerp(V, e); const mx = Math.max(L.r, L.g, L.b); this.lampC.lerp(new THREE.Color(L.r / mx * .8 + .2, L.g / mx * .8 + .2, L.b / mx * .8 + .2), e) }
     this.hero.position.copy(this.lampP); this.hero.target.position.set(this.focus.x, 0, this.focus.z); this.hero.color.copy(this.lampC); this.hero.intensity = 95; this.hero.angle = .95; this.hero.penumbra = .9; this.hero.distance = 26; this.hero.decay = 1.5
+    if (this.torch) { const o = this.torch, s = Math.sin(o.f), c = Math.cos(o.f); this.hero.position.set(o.x - s * .3, 2.5, o.z - c * .3); this.hero.target.position.set(o.x + s * 5, .1, o.z + c * 5); this.hero.color.setRGB(1, .94, .82); this.hero.intensity = 260; this.hero.angle = .62; this.hero.penumbra = .75; this.hero.distance = 22; this.hero.decay = 1.3 }
     G.tqCam.value.copy(this.cam.position); G.tqPl.value.copy(this.focus); G.tqCut.value = this.free || (this.cine && this.cine.hold > 0 && this.cine.t < this.cine.hold + this.cine.out * .5) ? 0 : 1
   }
   renderReflection() {
