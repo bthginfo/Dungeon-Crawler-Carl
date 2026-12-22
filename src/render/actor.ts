@@ -15,11 +15,13 @@ export class Actor {
     for (const k in d.sock ?? {}) { const [bi, p] = d.sock![k]; const s = new THREE.Object3D(), bp = d.bones![bi][2]; s.position.set(p[0] - bp[0], p[1] - bp[1], p[2] - bp[2]); list[bi].add(s); this.sock[k] = s }
     for (const k in this.bones) if (/^(tail|scarf|coat)/.test(k)) this.sway[k] = { v: new THREE.Vector2(), p: new THREE.Vector2() }
   }
-  attach(sock: string, model: string, rot: [number, number, number] = [0, 0, 0], scale = 1) { const d = models.get(model); if (!d || !this.sock[sock]) return null; const m = new THREE.Mesh(d.geo, this.mat); m.castShadow = true; m.rotation.set(...rot); m.scale.setScalar(scale); this.sock[sock].clear(); this.sock[sock].add(m); return m }
+  attach(sock: string, model: string, rot: [number, number, number] = [0, 0, 0], scale = 1) { const d = models.get(model); if (!d || !this.sock[sock]) return null; const m = new THREE.Mesh(d.geo, this.mat); m.castShadow = true; m.renderOrder = this.mesh.renderOrder; m.rotation.set(...rot); m.scale.setScalar(scale); this.sock[sock].clear(); this.sock[sock].add(m); return m }
   ghost: THREE.SkinnedMesh | null = null
   /** flat silhouette where something stands in front; drawn after the world and before the figure itself */
   xray(col: string) {
     const m = new THREE.MeshBasicMaterial({ color: col, opacity: .42, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, fog: false })
+    // measured half a metre closer, so soles in the floor and the figure's own weapon never count as cover
+    m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vec4 nearer = projectionMatrix * (mvPosition + vec4(0., 0., .5, 0.)); gl_Position.z = nearer.z / nearer.w * gl_Position.w;') }
     const g = this.ghost = new THREE.SkinnedMesh(this.mesh.geometry, m); g.bind(this.mesh.skeleton, this.mesh.bindMatrix); g.frustumCulled = false; g.renderOrder = 1; g.layers.set(1); this.mesh.renderOrder = 2; this.root.add(g)
   }
   /** blend towards pose with rate k (0..1) */

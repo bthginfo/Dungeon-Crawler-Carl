@@ -4,7 +4,7 @@ import type { Stage } from './stage'
 export const COL: Record<string, [number, number, number]> = { phys: [1, .72, .42], fire: [1, .36, .06], shock: [.22, .72, 1], frost: [.5, .86, 1], acid: [.45, 1, .12], sound: [.62, .32, 1], danger: [1, .12, .1], gold: [1, .68, .18], heal: [.25, 1, .5], blood: [.32, .02, .03], white: [1, 1, 1], player: [.2, .8, 1] }
 export const RCOL: [number, number, number][] = [[.45, .5, .55], [.15, 1, .35], [.1, .5, 1], [.75, .15, 1], [1, .5, .05]]
 export const K = { circle: 0, rect: 1, cone: 2, fire: 3, acid: 4, frost: 5, shock: 6, sound: 7, ring: 8, scorch: 9, crack: 10, reticle: 11, loot: 12, slash: 13, gate: 14, blood: 15, rays: 16, blob: 17 }
-const NOISE = `float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y);} float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){ return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`
+export const NOISE = `float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y);} float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);} float fb(vec2 p){ return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`
 interface GI { x: number; y: number; z: number; sx: number; sz: number; rot: number; k: number; t: number; p: number; c: [number, number, number]; a: number; seed: number; dur: number; age: number; grow?: number; keep?: boolean }
 /** ground effects: telegraphs, zones, shockwaves, decals and slash arcs share one instanced draw call */
 class Ground {
