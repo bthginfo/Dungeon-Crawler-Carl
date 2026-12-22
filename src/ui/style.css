@@ -183,3 +183,7 @@ input[type=text]{font:700 18px var(--body);width:100%;min-height:48px;padding:0 
 @media (max-width:640px){.sheet:has(.strip) .eq{grid-template-columns:repeat(4,1fr)}}@media (max-height:520px){.ban:has(~.coach){top:44%}}
 .toasts{top:calc(270px*var(--u) + var(--st))}.touch .hud~.toasts{top:calc(130px + var(--st))}
 .mis::before{content:"";position:absolute;inset:-14px -40px -18px -18px;background:linear-gradient(100deg,rgba(6,11,16,.72),rgba(6,11,16,.38) 60%,transparent);z-index:-1;pointer-events:none}
+.sk3{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important;overflow:visible!important}.sk3 .skn{min-width:0;width:auto!important;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}.sk3 .skn span{font-size:12px;line-height:1.15;max-width:100%;hyphens:auto;overflow-wrap:anywhere}
+.touch .mis::before{display:none}.coach .lk{white-space:nowrap;flex:none}
+@media (max-width:640px){.coach .cft{flex-wrap:wrap;gap:6px 12px}.coach .cft .b.s{order:3;margin-left:auto}.stp{gap:3px}.stp i{width:9px}}
+.fade{display:grid;place-items:center}.fade span{font:700 18px var(--body);color:var(--mist);opacity:0}.fade.on span{animation:lt .4s 1.3s forwards}@keyframes lt{to{opacity:1}}

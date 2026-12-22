@@ -92,7 +92,9 @@ async forget() {
   async hubAssets(p: Profile) { await Promise.all([this.clsAssets(p.cls), this.lib.set(1), loadPack('props1'), p.flags['c:tag:koechin'] ? loadPack('mika') : null]) }
   start(cls: Cls, name: string) { const i = Math.max(0, slots.value.indexOf(null)); LS.del('tq.code' + i); this.useSlot(i); const p = newProfile(cls, name, Date.now() & 0xffff); profile.value = p; for (let k = 0; k < 1; k++) this.stock(p); LS.set('tq.p' + i, JSON.stringify(p)); this.loadSlots(); void this.cut(() => { this.openHub(p); this.cam('intro'); screen.value = 'intro' }) }
   resume(i: number) { const p = slots.value[i]; if (!p) return; this.useSlot(i); void this.cut(async () => { await this.hubAssets(p); if (p.shop.length === 0) this.stock(p); this.openHub(p); this.cam(''); this.st.snap(); screen.value = 'hub'; this.greet() }) }
-  afterIntro() { this.cam(''); void this.play(EPISODES[0]) }
+  /** a key pressed during the fade waits for its turn instead of getting lost */
+  leaving = false
+  async afterIntro() { if (this.leaving) return; this.leaving = true; while (this.busy) await new Promise(r => setTimeout(r, 40)); this.leaving = false; if (screen.value !== 'intro') return; this.cam(''); void this.play(EPISODES[0]) }
   /** one evening of the night programme; contracts, health and potions carry over from hour to hour */
   run13: { h: number; boons: Boon[]; hp: number; pots: number; t: number; rv?: number } | null = null; mut: (typeof MUTS)[number] | null = null
   nightStart() { this.run13 = { h: 1, boons: [], hp: 1, pots: -1, t: 0 }; this.nightHour() }
@@ -114,7 +116,7 @@ async forget() {
   }
   /** button on the instruction card */
   coachNext() { const c = this.sim?.course; if (c?.step.id === 'quote') c.next() }
-  coachSkip() { const p = profile.value, s = this.sim; if (!p || !s || this.busy) return; snd.fx('ui'); coach.value = null; if (s.hub) { p.flags.tour = 9; this.goalHub(); this.save(); return } if (p.ep === 0) { p.ep = 1; this.count('ep:a0'); p.medals.a0 = Math.max(1, p.medals.a0 ?? 0); if (p.lvl < 2) gainXp(p, xpNeed(1) - p.xp); this.stock(p) } p.flags.tour ??= 9; panel.value = null; void this.home() }
+  coachSkip() { const p = profile.value, s = this.sim; if (!p || !s || this.busy) return; snd.fx('ui'); coach.value = null; if (s.hub) { p.flags.tour = 9; this.goalHub(); this.save(); return } if (p.ep === 0) { p.ep = 1; this.count('ep:a0'); p.medals.a0 = Math.max(1, p.medals.a0 ?? 0); if (p.lvl < 2) gainXp(p, xpNeed(1) - p.xp); this.stock(p) } p.flags.tour ??= 1; panel.value = null; void this.home() }
   /** any input ends a film shot early */
   skip() { const c = this.st.cine; if (c?.hold && c.t > .25 && c.t < c.hold && !this.busy) { const h = Math.min(1, c.t / (c.hold + c.out * .4)), e = h * (2 - h), P = c.a.p.clone().lerp(c.b.p, e), l = c.a.l.clone().lerp(c.b.l, e), q = { p: P, l, fov: c.a.fov + (c.b.fov - c.a.fov) * e }; this.st.film(q, q, 0, .7) } }
   warm() { this.st.place(.5); this.st.render(.016) }
@@ -231,7 +233,7 @@ async forget() {
       case 'block': case 'shieldhit': snd.fx('shield', { v: .6 }); break
       case 'break': snd.fx('break', { x: pan }); this.count('break'); p.st.breaks++; break
       case 'level': snd.fx('level'); this.flash(`Stufe ${e.lvl}`, this.unlocks(e.lvl), '#ffb02e', 'level'); this.save(); break
-      case 'tier': { if (e.up) { snd.fx('tierup'); this.count('tier:' + e.tier); if (s.quote > p.st.maxQuote) p.st.maxQuote = s.quote; this.flash(QTIER[e.tier], ['', 'Jemand schaut zu.', 'Bessere Beute, mehr Erfahrung.', 'Die Sponsoren zahlen.', 'Das ganze Universum schaut zu.'][e.tier], ['#8fa3b0', '#35dcff', '#58ff8a', '#ffb02e', '#ff2a55'][e.tier], s.boss && s.roomSt[s.boss.room] === 1 ? 'small' : 'tier'); this.regie('tier' + e.tier) } break }
+      case 'tier': { if (e.up) { snd.fx('tierup'); this.count('tier:' + e.tier); if (s.quote > p.st.maxQuote) p.st.maxQuote = s.quote; if (!s.course) this.flash(QTIER[e.tier], ['', 'Jemand schaut zu.', 'Bessere Beute, mehr Erfahrung.', 'Die Sponsoren zahlen.', 'Das ganze Universum schaut zu.'][e.tier], ['#8fa3b0', '#35dcff', '#58ff8a', '#ffb02e', '#ff2a55'][e.tier], s.boss && s.roomSt[s.boss.room] === 1 ? 'small' : 'tier'); this.regie('tier' + e.tier) } break }
       case 'chal': if (e.new) { snd.fx('talk', { v: 1.4 }); this.flash('Regieanweisung', e.c.text, '#35dcff', 'chal') } else if (e.ok) { snd.fx('quest'); this.count('chal'); toast('done', 'Regieanweisung erfüllt', { sub: `+${e.c.gold} Credits, Geschenk unterwegs` }) } break
       case 'gift': snd.fx('chest'); this.regie('gift', true); break
       case 'say': this.vq = []; this.vT = 0; this.say(e.who + ':' + e.text); break
