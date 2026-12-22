@@ -18,7 +18,7 @@ export type Quality = 1 | 2 | 3
 export class Stage {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(33, 1, .5, 160); composer!: EffectComposer; grade!: Grade; bloom!: BloomEffect; ao: any
   key = new THREE.DirectionalLight(0x9dc4ff, .55); hero = new THREE.SpotLight(0xffe6cc, 0, 16, .62, .8, 1.4); pts: THREE.PointLight[] = []; refl: THREE.WebGLRenderTarget | null = null; mcam = new THREE.PerspectiveCamera()
-  target = new THREE.Vector3(); zoom = 1; shake = 0; yaw = Math.PI / 4; pitch = .9; time = 0; w = 1; h = 1; scale = 1; focus = new THREE.Vector3(); fovBoost = 0; lamps: { x: number; y: number; z: number; r: number; g: number; b: number; rad: number }[] = []; lampP = new THREE.Vector3(0, 6, 0); lampC = new THREE.Color(1, .9, .8)
+  target = new THREE.Vector3(); zoom = 1; shake = 0; yaw = Math.PI / 4; pitch = .9; time = 0; w = 1; h = 1; scale = 1; focus = new THREE.Vector3(); free: { p: THREE.Vector3; l: THREE.Vector3; fov: number } | null = null; fp = new THREE.Vector3(); fl = new THREE.Vector3(); wasFree = false; lamps: { x: number; y: number; z: number; r: number; g: number; b: number; rad: number }[] = []; lampP = new THREE.Vector3(0, 6, 0); lampC = new THREE.Color(1, .9, .8)
   constructor(public canvas: HTMLCanvasElement, public q: Quality) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); this.r.toneMapping = THREE.NoToneMapping; this.r.outputColorSpace = THREE.LinearSRGBColorSpace; this.r.info.autoReset = false
     this.r.shadowMap.enabled = q > 1; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = false
@@ -42,15 +42,18 @@ export class Stage {
     c.addPass(new EffectPass(this.cam, this.bloom)); c.addPass(new EffectPass(this.cam, this.grade)); if (q > 1) c.addPass(new EffectPass(this.cam, new SMAAEffect({ preset: q > 2 ? SMAAPreset.HIGH : SMAAPreset.MEDIUM })))
   }
   resize(w: number, h: number, dpr: number) {
-    this.w = w; this.h = h; const cap = this.q > 2 ? 2 : this.q > 1 ? 1.5 : 1.25; const p = Math.min(dpr, cap) * this.scale; this.r.setPixelRatio(p); this.composer.setSize(w, h); this.cam.aspect = w / h; this.cam.fov = w / h < .8 ? 44 : w / h < 1.2 ? 38 : 33; this.cam.updateProjectionMatrix()
+    this.w = w; this.h = h; const cap = this.q > 2 ? 2 : this.q > 1 ? 1.5 : 1.25; const p = Math.min(dpr, cap) * this.scale; this.r.setPixelRatio(p); this.composer.setSize(w, h); this.cam.aspect = w / h; this.cam.fov = this.baseFov(); this.cam.updateProjectionMatrix()
     G.tqRes.value.set(Math.floor(w * p), Math.floor(h * p)); this.refl?.dispose(); this.refl = null
     if (this.q > 1) { const k = this.q > 2 ? .5 : .35; this.refl = new THREE.WebGLRenderTarget(Math.floor(w * p * k), Math.floor(h * p * k), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); G.tqRefl.value = this.refl.texture; G.tqReflOn.value = 1 } else G.tqReflOn.value = 0
   }
+  baseFov() { const a = this.w / this.h; return a < .8 ? 44 : a < 1.2 ? 38 : 33 }
   dist() { return 14.2 / this.zoom * (this.w / this.h < .8 ? 1.12 : 1) }
   place(dt: number) {
     const k = 1 - Math.exp(-dt * 9); this.focus.lerp(this.target, k); const d = this.dist(), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch); this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake * this.shake * .35, t = this.time * 38
     const jx = Math.sin(t) * s + Math.sin(t * 2.3) * s * .5, jy = Math.cos(t * 1.2) * s
-    this.cam.position.set(this.focus.x + Math.sin(this.yaw) * cp * d + jx, this.focus.y + .9 + sp * d + jy, this.focus.z + Math.cos(this.yaw) * cp * d - jx); this.cam.lookAt(this.focus.x + jx, this.focus.y + .9 + jy, this.focus.z - jx); this.cam.updateMatrixWorld()
+    this.cam.position.set(this.focus.x + Math.sin(this.yaw) * cp * d + jx, this.focus.y + .9 + sp * d + jy, this.focus.z + Math.cos(this.yaw) * cp * d - jx); this.cam.lookAt(this.focus.x + jx, this.focus.y + .9 + jy, this.focus.z - jx)
+    if (this.free) { const f = this.free, q = this.wasFree ? 1 - Math.exp(-dt * 2.4) : 1; this.fp.lerp(f.p, q); this.fl.lerp(f.l, q); const b = this.time; this.cam.position.set(this.fp.x + Math.sin(b * .31) * .07, this.fp.y + Math.sin(b * .43) * .04, this.fp.z); this.cam.lookAt(this.fl); const fv = f.fov * (this.w / this.h < .8 ? 1.5 : 1); if (Math.abs(this.cam.fov - fv) > .1) { this.cam.fov = fv; this.cam.updateProjectionMatrix() } this.wasFree = true } else if (this.wasFree) { this.wasFree = false; this.cam.fov = this.baseFov(); this.cam.updateProjectionMatrix() }
+    this.cam.updateMatrixWorld()
     const S = 1.25; const kx = Math.round(this.focus.x / S) * S, kz = Math.round(this.focus.z / S) * S; this.key.target.position.set(kx, 0, kz); this.key.position.set(kx + 7, 22, kz - 4)
     // the strongest practical lamp nearby drives a real shadow-casting light
     let best = 0, L: (typeof this.lamps)[0] | null = null; for (const l of this.lamps) { const dd = (l.x - this.focus.x) ** 2 + (l.z - this.focus.z) ** 2, w = (l.r + l.g + l.b) * l.rad / (dd + 5); if (dd > 1.2 && w > best) { best = w; L = l } }
