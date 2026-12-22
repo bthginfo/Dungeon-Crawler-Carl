@@ -1,0 +1,128 @@
+import { Rng } from './rng'
+import { SET_DECOR } from '../data/decor'
+
+/** World units are metres. One cell = 2 m. Floors float in a shaft; only N and W edges carry walls (camera looks from SE). */
+export const CELL = 2, SUB = 4, SUBSIZE = CELL / SUB
+export const enum C { Void = 0, Floor = 1, Alt = 2, Track = 3, Bridge = 4 }
+export type RoomKind = 'start' | 'combat' | 'elite' | 'treasure' | 'shrine' | 'event' | 'quest' | 'safe' | 'boss' | 'exit'
+export interface Room { id: number; kind: RoomKind; x: number; z: number; w: number; h: number; depth: number; main: boolean; cx: number; cz: number; tag?: string; links: number[] }
+export interface Prop { m: string; x: number; y: number; z: number; r: number; s: number; block?: number; tall?: boolean; breakable?: boolean; room: number }
+export interface Light { x: number; y: number; z: number; r: number; g: number; b: number; rad: number; flick?: number; cone?: boolean }
+export interface WallSeg { x: number; z: number; side: 'N' | 'W'; layer: number; room: number }
+export interface Level {
+  seed: number; set: number; w: number; h: number; cells: Uint8Array; roomOf: Int16Array; rooms: Room[]; props: Prop[]; lights: Light[]; walls: WallSeg[]
+  edges: { x: number; z: number; r: number }[]; nav: Uint8Array; tall: Uint8Array; nw: number; nh: number; spawn: { x: number; z: number }; exit: { x: number; z: number; r: number } | null
+  pois: { type: string; x: number; z: number; r: number; room: number; tag?: string }[]
+}
+export interface LevelSpec { set: number; seed: number; main: number; side: number; kinds?: Partial<Record<number, RoomKind>>; tags?: Record<number, string>; sideKinds?: RoomKind[]; boss?: boolean; hub?: boolean; size?: [number, number] }
+
+export const hex = (h: string): [number, number, number] => { const f = (i: number) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2; return [f(1), f(3), f(5)] }
+
+export class LevelBuilder {
+  L: Level; rng: Rng
+  constructor(public spec: LevelSpec) {
+    const w = 96, h = 96; this.rng = new Rng(spec.seed)
+    this.L = { seed: spec.seed, set: spec.set, w, h, cells: new Uint8Array(w * h), roomOf: new Int16Array(w * h).fill(-1), rooms: [], props: [], lights: [], walls: [], edges: [], nw: w * SUB, nh: h * SUB, nav: new Uint8Array(w * h * SUB * SUB), tall: new Uint8Array(w * h * SUB * SUB), spawn: { x: 0, z: 0 }, exit: null, pois: [] }
+  }
+  at(x: number, z: number) { return x < 0 || z < 0 || x >= this.L.w || z >= this.L.h ? 0 : this.L.cells[z * this.L.w + x] }
+  set(x: number, z: number, v: number, room = -1) { if (x > 0 && z > 0 && x < this.L.w - 1 && z < this.L.h - 1) { this.L.cells[z * this.L.w + x] = v; this.L.roomOf[z * this.L.w + x] = room } }
+  prop(m: string, x: number, z: number, r = 0, o: Partial<Prop> = {}) { const p: Prop = { m, x, z, y: 0, r, s: 1, room: this.cur, ...o }; this.L.props.push(p); return p }
+  light(x: number, y: number, z: number, col: string, rad: number, k = 1, o: Partial<Light> = {}) { const [r, g, b] = hex(col); this.L.lights.push({ x, y, z, r: r * k, g: g * k, b: b * k, rad, ...o }) }
+  cur = 0
+
+  build(): Level {
+    const { spec, rng, L } = this
+    if (spec.hub) this.addRoom(null, 'safe', 11, 9, true)
+    else {
+      let prev: Room | null = null; const n = spec.main
+      for (let i = 0; i < n; i++) {
+        const last = i === n - 1; const kind: RoomKind = spec.kinds?.[i] ?? (i === 0 ? 'start' : last ? (spec.boss ? 'boss' : 'exit') : i % 4 === 3 ? 'elite' : 'combat')
+        const [a, b] = kind === 'boss' ? [12, 11] : kind === 'start' ? [6, 6] : kind === 'exit' ? [7, 6] : [rng.int(6, 9), rng.int(6, 8)]
+        prev = this.addRoom(prev, kind, a, b, true) ?? this.addRoom(this.L.rooms[rng.int(0, L.rooms.length - 1)], kind, a, b, true)!
+        if (!prev) throw new Error('level: no space')
+        if (spec.tags?.[i]) prev.tag = spec.tags[i]
+      }
+      const sk: RoomKind[] = spec.sideKinds ?? ['treasure', 'shrine', 'event', 'treasure', 'combat']
+      const hosts = L.rooms.filter(r => r.kind !== 'boss' && r.kind !== 'exit')
+      for (let i = 0; i < spec.side; i++) for (let t = 0; t < 12; t++) if (this.addRoom(rng.pick(hosts), sk[i % sk.length], rng.int(5, 7), rng.int(5, 6), false)) break
+    }
+    for (const r of L.rooms) this.shape(r)
+    this.surfaces()
+    for (const r of L.rooms) { this.cur = r.id; SET_DECOR[spec.set](this, r) }
+    this.bakeNav()
+    const s = L.rooms[0]; L.spawn = { x: s.cx, z: s.cz + 1 }
+    return L
+  }
+  addRoom(from: Room | null, kind: RoomKind, w: number, h: number, main: boolean): Room | null {
+    const { L, rng } = this
+    const mk = (x: number, z: number): Room => { const r: Room = { id: L.rooms.length, kind, x, z, w, h, depth: from ? from.depth + 1 : 0, main, cx: (x + w / 2) * CELL, cz: (z + h / 2) * CELL, links: [] }; L.rooms.push(r); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, z + j, C.Floor, r.id); return r }
+    if (!from) return mk(main && this.spec.main > 1 ? 12 : (L.w - w) >> 1, main && this.spec.main > 1 ? L.h - 14 - h : (L.h - h) >> 1)
+    const dirs = rng.shuffle(main ? [0, 0, 1, 1, 2, 3] : [0, 1, 2, 3])
+    for (const d of dirs) for (let t = 0; t < 4; t++) {
+      const gap = rng.int(3, 5); let x: number, z: number
+      if (d === 0) { x = from.x + from.w + gap; z = from.z + rng.int(-h + 4, from.h - 4) } else if (d === 1) { x = from.x + rng.int(-w + 4, from.w - 4); z = from.z - gap - h }
+      else if (d === 2) { x = from.x - gap - w; z = from.z + rng.int(-h + 4, from.h - 4) } else { x = from.x + rng.int(-w + 4, from.w - 4); z = from.z + from.h + gap }
+      if (x < 3 || z < 3 || x + w > L.w - 3 || z + h > L.h - 3) continue
+      let ok = true; for (let j = z - 2; j < z + h + 2 && ok; j++) for (let i = x - 2; i < x + w + 2; i++) if (this.at(i, j)) { ok = false; break }
+      if (!ok) continue
+      // straight bridge in the overlap
+      const br: [number, number][] = []
+      if (d === 0 || d === 2) { const a = Math.max(from.z + 1, z + 1), b = Math.min(from.z + from.h - 3, z + h - 3); if (b < a) continue; const c = rng.int(a, b), x0 = d === 0 ? from.x + from.w : x + w, x1 = d === 0 ? x : from.x; for (let i = x0; i < x1; i++) br.push([i, c], [i, c + 1]) }
+      else { const a = Math.max(from.x + 1, x + 1), b = Math.min(from.x + from.w - 3, x + w - 3); if (b < a) continue; const c = rng.int(a, b), z0 = d === 1 ? z + h : from.z + from.h, z1 = d === 1 ? from.z : z; for (let i = z0; i < z1; i++) br.push([c, i], [c + 1, i]) }
+      if (br.some(([i, j]) => this.at(i, j))) continue
+      const r = mk(x, z); for (const [i, j] of br) this.set(i, j, C.Bridge, r.id); r.links.push(from.id); from.links.push(r.id); return r
+    }
+    return null
+  }
+  /** carve notches/voids so rooms are not plain boxes; keeps doors connected */
+  shape(r: Room) {
+    const { rng } = this; if (this.spec.hub) return
+    const near = (x: number, z: number) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (this.at(x + i, z + j) === C.Bridge) return true; return false }
+    const cut = (x0: number, z0: number, w: number, h: number) => { for (let j = z0; j < z0 + h; j++) for (let i = x0; i < x0 + w; i++) if (near(i, j)) return; for (let j = z0; j < z0 + h; j++) for (let i = x0; i < x0 + w; i++) this.set(i, j, C.Void) }
+    const n = r.kind === 'boss' ? 2 : 1, k = r.kind === 'start' || r.kind === 'exit' ? .3 : .6
+    if (rng.chance(k)) cut(r.x, r.z, rng.int(n, 2), rng.int(n, 2)); if (rng.chance(k)) cut(r.x + r.w - 2, r.z, 2, rng.int(n, 2)); if (rng.chance(k)) cut(r.x, r.z + r.h - 2, rng.int(n, 2), 2); if (rng.chance(k)) cut(r.x + r.w - 2, r.z + r.h - 2, 2, 2)
+    if (r.kind === 'combat' && r.w >= 8 && r.h >= 7 && rng.chance(.4)) { const w = rng.int(1, r.w - 6), h = rng.int(1, r.h - 6); cut(r.x + ((r.w - w) >> 1), r.z + ((r.h - h) >> 1), w, h) }
+  }
+  surfaces() {
+    const { L, rng } = this
+    for (const r of L.rooms) {
+      const style = rng.next()
+      for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
+        const x = r.x + i, z = r.z + j; if (this.at(x, z) !== C.Floor) continue
+        if (style < .3 && (i === 0 || j === 0 || i === r.w - 1 || j === r.h - 1)) this.set(x, z, C.Alt, r.id)
+        else if (style > .72 && r.h >= 8 && Math.abs(j - (r.h >> 1)) <= 0 && r.kind !== 'start') this.set(x, z, C.Alt, r.id)
+      }
+    }
+    for (let z = 1; z < L.h - 1; z++) for (let x = 1; x < L.w - 1; x++) {
+      const c = this.at(x, z); if (!c) continue; const room = L.roomOf[z * L.w + x]
+      const N = !this.at(x, z - 1), W = !this.at(x - 1, z), S = !this.at(x, z + 1), E = !this.at(x + 1, z)
+      if (c !== C.Bridge) { if (N) L.walls.push({ x: x + .5, z, side: 'N', layer: 0, room }); if (W) L.walls.push({ x, z: z + .5, side: 'W', layer: 0, room }) }
+      else { if (N) L.edges.push({ x: x + .5, z, r: Math.PI }); if (W) L.edges.push({ x, z: z + .5, r: -Math.PI / 2 }) }
+      if (S) L.edges.push({ x: x + .5, z: z + 1, r: 0 }); if (E) L.edges.push({ x: x + 1, z: z + .5, r: Math.PI / 2 })
+    }
+  }
+  bakeNav() {
+    const { L } = this
+    for (let z = 0; z < L.nh; z++) for (let x = 0; x < L.nw; x++) L.nav[z * L.nw + x] = L.cells[(z >> 2) * L.w + (x >> 2)] ? 0 : 1
+    for (const w of L.walls) { const n = w.side === 'N'; for (let k = 0; k < SUB; k++) { const x = n ? Math.floor((w.x - .5) * SUB) + k : w.x * SUB - 1, z = n ? w.z * SUB - 1 : Math.floor((w.z - .5) * SUB) + k; L.tall[z * L.nw + x] = 1 } }
+    for (const p of L.props) if (p.block) this.stamp(p.x, p.z, p.block, 1, !!p.tall)
+  }
+  stamp(x: number, z: number, rad: number, v: number, tall: boolean) { stampNav(this.L, x, z, rad, v, tall) }
+  /** helpers for decor */
+  wallSpots(r: Room, side: 'N' | 'W') { return this.L.walls.filter(w => w.room === r.id && w.side === side) }
+  free(x: number, z: number, rad: number, room?: number) {
+    for (const p of this.L.props) if (p.block && Math.hypot(p.x - x, p.z - z) < rad + p.block) return false
+    for (const p of this.L.pois) if (Math.hypot(p.x - x, p.z - z) < rad + p.r) return false
+    for (let a = 0; a < 8; a++) { const X = Math.floor((x + Math.cos(a * .785) * rad) / CELL), Z = Math.floor((z + Math.sin(a * .785) * rad) / CELL); const c = this.at(X, Z); if (!c || c === C.Bridge) return false }
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (this.at(Math.floor(x / CELL) + i, Math.floor(z / CELL) + j) === C.Bridge && Math.hypot(i, j) < 2.3) return false
+    return true
+  }
+  spot(r: Room, rad: number, tries = 30): { x: number; z: number } | null { for (let i = 0; i < tries; i++) { const x = (r.x + this.rng.range(.4, r.w - .4)) * CELL, z = (r.z + this.rng.range(.4, r.h - .4)) * CELL; if (this.free(x, z, rad)) return { x, z } } return null }
+  poi(type: string, x: number, z: number, r: number, tag?: string) { this.L.pois.push({ type, x, z, r, room: this.cur, tag }) }
+}
+export function stampNav(L: Level, x: number, z: number, rad: number, v: number, tall: boolean) {
+  const a = Math.ceil(rad / SUBSIZE), X = Math.floor(x / SUBSIZE), Z = Math.floor(z / SUBSIZE)
+  for (let j = -a; j <= a; j++) for (let i = -a; i <= a; i++) { const px = (X + i + .5) * SUBSIZE - x, pz = (Z + j + .5) * SUBSIZE - z; if (px * px + pz * pz <= rad * rad) { const k = (Z + j) * L.nw + X + i; if (k >= 0 && k < L.nav.length) { if (v) L.nav[k] = 1; else if (L.cells[((Z + j) >> 2) * L.w + ((X + i) >> 2)]) L.nav[k] = 0; if (tall) L.tall[k] = v } } }
+}
+export const blocked = (L: Level, x: number, z: number) => { const X = Math.floor(x / SUBSIZE), Z = Math.floor(z / SUBSIZE); return X < 0 || Z < 0 || X >= L.nw || Z >= L.nh || L.nav[Z * L.nw + X] === 1 }
+export const isTall = (L: Level, x: number, z: number) => { const X = Math.floor(x / SUBSIZE), Z = Math.floor(z / SUBSIZE); return X >= 0 && Z >= 0 && X < L.nw && Z < L.nh && L.tall[Z * L.nw + X] === 1 }
