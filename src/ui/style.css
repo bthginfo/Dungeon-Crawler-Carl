@@ -130,3 +130,17 @@ input[type=text]{font:700 18px var(--body);width:100%;min-height:48px;padding:0 
 @media (max-width:760px){.foot:has(.cuts){flex-direction:column;align-items:stretch}.cuts{grid-template-columns:1fr;gap:5px}.cuts .li{padding:7px 10px}}
 @media (max-height:520px){.cuts .li p{font-size:12.5px}.cuts .li{padding:5px 9px}}
 .cuts .li.on{box-shadow:inset 0 0 0 2px var(--cy);background:rgba(53,220,255,.12)}
+
+/* phone round three: one text at a time, nothing on top of the hero */
+.planbar{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;flex:none}.planbar .diff{margin:0}
+.tbn.ab{opacity:.75;border-color:#ff2a55;color:#ff6b7f}
+@media (pointer:coarse){input[type=range]{height:44px}.tab{min-width:46px;justify-content:center}}
+@media (min-height:521px){.touch .hud:has(.chal .num)~.hint,.touch .hud:has(.mis>.chal)~.hint{top:calc(240px + var(--st))}}
+@media (max-height:520px){.touch .hint{top:calc(12px + var(--st));padding:6px 11px;font-size:13.5px;gap:4px;line-height:1.3}.touch .hint kbd{padding:3px 7px}.touch .hud:has(.bossb)~.hint{top:calc(56px + var(--st))}
+  .touch .hud:has(.mis>.chal)~.toasts{top:calc(176px + var(--st))}.touch .hud:has(.mis>.chal)~.toasts .toast:nth-last-child(n+2){display:none}.touch .combo{right:calc(18px + var(--sr));top:calc(106px + var(--st));font-size:28px}
+  .planbar .dim{display:none}.det .acts{flex-direction:row;flex-wrap:wrap;gap:6px;padding-top:8px}.det .acts .b{min-height:40px;flex:1 1 auto;padding-left:9px;padding-right:9px}.det:has(.acts>.b.s) ul{order:2}.det:has(.acts>.b.s) .acts{order:1;position:static}}
+@media (orientation:portrait) and (max-width:640px){.touch .hud~.hint~.toasts{top:calc(300px + var(--st))}.touch .hud~.ban~.toasts{visibility:hidden}.touch .toasts{width:190px}
+  .det:has(.acts>.b.s) ul{order:2}.det:has(.acts>.b.s) .acts{order:1;position:static;margin:0;padding:0}.inv .det{max-height:40vh}.inv .det:not(:has(.big)){display:none}.eq{grid-template-columns:repeat(8,1fr);gap:4px}.eq .it.empty{font-size:0}.planbar .dim{display:none}.planbar .diff>span:first-child{display:none}.planbar .seg button{padding:9px 9px}.planbar{gap:6px}.planbar .b.s{padding-left:10px;padding-right:10px}}
+@media (orientation:portrait) and (max-height:720px) and (max-width:640px){.touch .voice{bottom:auto;top:calc(168px + var(--st))}.touch .hud:has(.bossb)~.voice{top:calc(200px + var(--st))}.touch .toasts,.touch .hud~.hint~.toasts{top:calc(254px + var(--st));width:150px}.touch .toast:nth-last-child(n+2),.touch .toast span{display:none}
+  .res{gap:10px}.res h1{font-size:32px}.res canvas{height:44px}.res .stars{font-size:28px}.res .kp{gap:6px 18px}.res .kp b{font-size:20px}.res .kp span{font-size:13px}.res .kp div{min-width:84px}}
+@media (max-width:640px),(max-height:520px){.res .ends0{position:sticky;bottom:-2px;background:linear-gradient(0deg,rgba(6,11,16,.98) 78%,transparent);padding:16px 0 4px;z-index:2}}
