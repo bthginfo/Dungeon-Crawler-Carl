@@ -6,11 +6,12 @@ import { NPC } from '../data/quests'
 import { CLASSES, ELEM, SKILLS, type Cls } from '../data/skills'
 import { FATES } from '../data/story'
 import { EPISODES } from '../data/world'
-import { Banner, Coach, Graph, Hint, Hud, Toasts, Voice, who } from './hud'
+import { Banner, Coach, Graph, Hint, Hud, Msgs, Toasts, Voice, who } from './hud'
+import { compact } from '../app/guide'
 import { Ic } from './icons'
 import { Panels, Sets } from './panels'
 import { Cell, Stars } from './parts'
-export function App() { const s = screen.value; return <>{s === 'title' && <Title />}{s === 'create' && <Create />}{s === 'intro' && <Story />}{(s === 'run' || s === 'hub') && !talk.value && !panel.value && !film.value && <Hud />}{s === 'run' && <div class={'bars' + (film.value ? ' on' : '')} />}{(s === 'run' || s === 'hub') && <><Banner /><Coach /><Hint /><Toasts /></>}{unsaved.value && s !== 'load' && <div class="nosave" role="alert">Dein Browser speichert gerade nichts. Schaff Platz in den Websitedaten oder lade den Spielstand in den Einstellungen hoch.</div>}{s === 'result' && <Res />}{s === 'ending' && <Ending />}<Voice /><Talk />{s !== 'title' && <Panels />}<div class={'fade' + (fade.value ? ' on' : '')}><span>Kulisse wird umgebaut</span></div>{s === 'load' && <Load />}{fatal.value && <Oops />}</> }
+export function App() { const s = screen.value; return <>{s === 'title' && <Title />}{s === 'create' && <Create />}{s === 'intro' && <Story />}{(s === 'run' || s === 'hub') && !talk.value && !panel.value && !film.value && <Hud />}{s === 'run' && <div class={'bars' + (film.value ? ' on' : '')} />}{(s === 'run' || s === 'hub') && <><Banner />{compact.value ? <Msgs /> : <><Coach /><Hint /></>}<Toasts /></>}{unsaved.value && s !== 'load' && <div class="nosave" role="alert">Dein Browser speichert gerade nichts. Schaff Platz in den Websitedaten oder lade den Spielstand in den Einstellungen hoch.</div>}{s === 'result' && <Res />}{s === 'ending' && <Ending />}{!(compact.value && (s === 'run' || s === 'hub')) && <Voice />}<Talk />{s !== 'title' && <Panels />}<div class={'fade' + (fade.value ? ' on' : '')}><span>Kulisse wird umgebaut</span></div>{s === 'load' && <Load />}{fatal.value && <Oops />}</> }
 function Load() { const l = load.value; return <div class="load"><div class="w" style={{ fontStretch: 50 + l.f * 100 + '%', transition: 'font-stretch .4s' }}>TODESQUOTE</div><small>{l.text}</small><p>{l.tip}</p></div> }
 function Oops() { return <div class="load"><h2>Bildausfall</h2><p>Hier ist etwas schiefgegangen. {unsaved.value ? 'Dein Browser konnte den letzten Stand nicht speichern. Nach dem Neuladen geht es beim zuletzt gesicherten Stand weiter.' : 'Dein Spielstand ist gesichert. Lade die Seite neu, dann geht es in der Garderobe weiter.'}</p><button class="b p" onClick={() => location.reload()}>Neu laden</button><p style={{ fontSize: '13px' }}>{fatal.value}</p></div> }
 function Title() {

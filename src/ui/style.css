@@ -187,3 +187,27 @@ input[type=text]{font:700 18px var(--body);width:100%;min-height:48px;padding:0 
 .touch .mis::before{display:none}.coach .lk{white-space:nowrap;flex:none}
 @media (max-width:640px){.coach .cft{flex-wrap:wrap;gap:6px 12px}.coach .cft .b.s{order:3;margin-left:auto}.stp{gap:3px}.stp i{width:9px}}
 .fade{display:grid;place-items:center}.fade span{font:700 18px var(--body);color:var(--mist);opacity:0}.fade.on span{animation:lt .4s 1.3s forwards}@keyframes lt{to{opacity:1}}
+
+/* phones: slim bar on top, one message under it, loot small at the lower left. The id beats the older tablet rules */
+.ph #ui .hud .top{top:calc(10px + var(--st));right:calc(10px + var(--sr));bottom:auto;gap:4px}
+.ph #ui .hud .vit,.ph #ui .hud .xp{width:min(230px,calc(100vw - 172px - var(--sl) - var(--sr)))}
+.ph #ui .hud .mis{top:calc(60px + var(--st));left:calc(14px + var(--sl));max-width:min(290px,60vw);font-size:14px;line-height:1.3}
+.ph #ui .hud .mis span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ph #ui .hud .chal,.ph #ui .hud .gau{margin-top:0;padding:0;min-width:0;background:none;border:0}.ph #ui .hud .chal i{margin-top:4px}.ph #ui .hud .gau i{margin-top:4px;height:4px}
+.ph #ui .hud .quote{top:calc(60px + var(--st));right:calc(12px + var(--sr));gap:4px}.ph #ui .hud .quote b{font-size:18px}.quote>i{width:92px;height:3px;background:rgba(163,182,196,.3)}.quote>i u{display:block;height:100%;background:var(--c);transform-origin:0}
+.ph #ui .hud .combo{top:auto;bottom:calc(242px + var(--sb));right:calc(14px + var(--sr));font-size:24px;display:flex;gap:5px;align-items:baseline}.ph #ui .hasuse .combo{display:none}.ph #ui .hud .combo span{font-size:13px}
+.ph #ui .hud .bossb{top:calc(102px + var(--st));width:calc(100vw - 60px);gap:3px}.ph #ui .hud .bossb b{font-size:16px}.ph #ui .hud .bossb .bar{height:11px}
+.slot{position:absolute;top:calc(104px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;z-index:4}.hud:has(.bossb)~.slot{top:calc(146px + var(--st))}
+.ph #ui .slot>*{position:static;transform:none;width:auto;min-width:0;max-width:100%;inset:auto}
+.ph #ui .slot .coach{width:100%;padding:9px 13px 5px;border-top-width:3px;gap:0 12px}.ph #ui .slot .coach h3{font-size:17px}.ph #ui .slot .coach p{font-size:15px;line-height:1.35;margin-top:2px}.ph #ui .slot .coach .cft{margin-top:2px}
+.ph #ui .slot .voice p,.ph #ui .slot .hint{font-size:14px;line-height:1.35;padding:6px 11px;border-left-width:3px;background:rgba(6,11,16,.74)}.ph #ui .slot .hint{animation:in .25s}
+.fold{pointer-events:auto;display:flex;align-items:center;gap:10px;min-height:36px;padding:0 11px;background:rgba(9,17,24,.82);border:0;border-left:3px solid var(--amb);color:var(--ice);font:650 14.5px var(--body)}.fold span{color:var(--amb)}.fold .ic{color:var(--mist)}
+.ph #ui .toasts{top:auto;right:auto;left:calc(12px + var(--sl));bottom:calc(164px + var(--sb));width:auto;max-width:min(250px,calc(100vw - 150px));align-items:flex-start;transform:none;visibility:visible;pointer-events:none}
+.ph #ui .toasts .toast{padding:4px 10px 4px 6px;gap:7px;font-size:13.5px;border-right:0;border-left:3px solid var(--c,var(--cy));background:rgba(6,11,16,.68);animation-name:in}.ph #ui .toasts .toast:nth-last-child(n+2),.ph #ui .toasts .toast span{display:none}.ph #ui .toasts .toast img{width:24px;height:24px}
+.ph #ui .hud~.ban:not(.low){top:calc(270px + var(--st))}.ph #ui .hud:has(~.slot .coach)~.ban{top:calc(290px + var(--st))}
+@media (orientation:landscape){.ph #ui .slot{top:calc(10px + var(--st));left:50%;right:auto;transform:translateX(-50%);width:min(380px,calc(100vw - 440px));align-items:center}.ph #ui .hud:has(.bossb)~.slot{top:calc(48px + var(--st))}.ph #ui .hud .bossb{top:calc(8px + var(--st));width:min(340px,calc(100vw - 440px))}.ph #ui .hud .vit,.ph #ui .hud .xp{width:min(190px,24vw)}.ph #ui .hud .mis{max-width:min(230px,28vw)}.ph #ui .hud~.ban:not(.low),.ph #ui .hud:has(~.slot .coach)~.ban:not(.low){top:36%}}
+.fold i{font:800 14px/22px var(--body);width:22px;height:22px;border-radius:50%;background:rgba(163,182,196,.22);color:var(--ice);text-align:center}
+.ph #ui .slot .hint{display:block}.ph #ui .slot .hint kbd{display:inline-block;margin-right:8px;padding:3px 7px;font-size:12px}.ph #ui .hud~.ban.small b{font-size:20px;--fs:100%}
+@media (max-width:383px){.ph #ui{--sx:70px}.ph #ui .stick{width:108px;height:108px;margin:-54px}}@media (max-height:520px){.ph #ui .stp i{width:7px}}
+@media (orientation:portrait) and (min-width:641px){.ph #ui .slot{width:min(480px,calc(100vw - 210px));right:auto}.ph #ui .hud .bossb{width:min(420px,calc(100vw - 230px));left:calc(20px + var(--sl));transform:none}}
+.coach{transform:none;translate:-50% 0}.coach.strip,.ph #ui .slot .coach{translate:none}

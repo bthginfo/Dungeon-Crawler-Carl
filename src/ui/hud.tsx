@@ -4,7 +4,7 @@ import { RARITY } from '../data/items'
 import { CLASSES, ELEM, skillById } from '../data/skills'
 import { NPC } from '../data/quests'
 import { enemyById } from '../data/enemies'
-import { coach } from '../app/guide'
+import { coach, coachBig, compact } from '../app/guide'
 import { canLearnAny, heroCol, heroTitle, ultOf, talentPoints } from '../sim/profile'
 import { QTIER } from '../sim/game'
 import { fmt } from '../render/overlay'
@@ -24,8 +24,8 @@ function Slot({ i }: { i: number }) { const s = hud.value!.sk[i], k = s.id ? ski
 export function Hud() {
   const h = hud.value; if (!h) return null; const p = profile.value!, touch = device.value === 'touch', run = screen.value === 'run', u = ultOf(p.cls), pad = device.value === 'pad'; const inst = 62 + h.q * .88
   return <div class={'hud' + (touch ? ' touch' : '') + (h.hp < h.max * .3 ? ' low' : '') + (h.use ? ' hasuse' : '')}>
-    <div class="mis">{h.mission.map(m => <div class={m.done ? 'ok' : ''}>{m.text}</div>)}{h.chal && <div class="chal" style={{ display: 'block' }}>{h.chal.text} <b class="num">{h.chal.need > 1 ? `${Math.min(h.chal.need, Math.floor(h.chal.have))}/${h.chal.need}` : ''}</b><i style={{ transform: `scaleX(${h.chal.t})` }} /></div>}{h.gauge && <div class={'gau' + (h.gauge.warn ? ' w' : '')} style={{ '--c': h.gauge.col }}>{h.gauge.text}<i><u style={{ transform: `scaleX(${h.gauge.f})` }} /></i></div>}</div>
-    {run && !(touch && h.boss && innerWidth < innerHeight && false) && <div class="quote" data-g="quote"><b style={{ fontStretch: inst + '%', color: TCOL[h.tier] }}>{QTIER[h.tier]}</b><Graph data={[...quoteLog, h.q]} />{!(touch && Math.min(innerWidth, innerHeight) < 600) && <Mini />}</div>}
+    {compact.value ? <Goal /> : <div class="mis">{h.mission.map(m => <div class={m.done ? 'ok' : ''}>{m.text}</div>)}{h.chal && <div class="chal" style={{ display: 'block' }}>{h.chal.text} <b class="num">{h.chal.need > 1 ? `${Math.min(h.chal.need, Math.floor(h.chal.have))}/${h.chal.need}` : ''}</b><i style={{ transform: `scaleX(${h.chal.t})` }} /></div>}{h.gauge && <div class={'gau' + (h.gauge.warn ? ' w' : '')} style={{ '--c': h.gauge.col }}>{h.gauge.text}<i><u style={{ transform: `scaleX(${h.gauge.f})` }} /></i></div>}</div>}
+    {run && (compact.value ? <div class="quote" data-g="quote"><b style={{ fontStretch: inst + '%', color: TCOL[h.tier] }}>{QTIER[h.tier]}</b><i style={{ '--c': TCOL[h.tier] }}><u style={{ transform: `scaleX(${h.q / 100})` }} /></i>{Math.min(innerWidth, innerHeight) >= 600 && <Mini />}</div> : <div class="quote" data-g="quote"><b style={{ fontStretch: inst + '%', color: TCOL[h.tier] }}>{QTIER[h.tier]}</b><Graph data={[...quoteLog, h.q]} /><Mini /></div>)}
     {h.boss && <div class="bossb"><b>{h.boss.name}</b><div class="bar"><u class="g" style={{ transform: `scaleX(${h.boss.f})` }} /><u class="h" style={{ transform: `scaleX(${h.boss.f})` }} />{h.boss.marks.map(m => <s style={{ left: m * 100 + '%' }} />)}</div></div>}
     {run && h.combo > 2 && <div class="combo">{h.combo}<span>in Folge</span></div>}
     <div class="bot">
@@ -45,7 +45,9 @@ export function Hud() {
     {settings.value.fps && <div class="fps num">{fps.value} Bilder pro Sekunde, Auflösung {Math.round(game.st.scale * 100)} %</div>}
   </div>
 }
-function Buttons() { rev.value; const h = hud.value!, p = profile.value!, tp = canLearnAny(p) ? talentPoints(p) : 0, nw = p.bag.filter(i => i.fresh).length; const B = (n: string, a: string, t: string, c = 0) => <button class="tb" data-g={a} title={t} aria-label={t} onClick={() => game.act(a)}><Ic n={n} />{c > 0 && <i>{c}</i>}</button>; return <div class="top"><span class="cash num"><Ic n="gold" s={17} />{fmt(h.gold)}</span>{screen.value === 'run' && h && device.value === 'touch' && Math.min(innerWidth, innerHeight) < 600 && B('map', 'map', 'Karte')}{B('bag', 'inv', 'Tasche (I)', nw)}{B('tree', 'talents', 'Talente (T)', tp)}{B('pause', 'pause', 'Pause (Esc)')}</div> }
+/** phones get a single line: whatever matters most right now. While the coach is talking, its card says it all */
+function Goal() { const h = hud.value!, m = h.mission.find(m => !m.done); if (h.gauge) return <div class="mis"><div class={'gau' + (h.gauge.warn ? ' w' : '')} style={{ '--c': h.gauge.col }}>{h.gauge.text}<i><u style={{ transform: `scaleX(${h.gauge.f})` }} /></i></div></div>; if (coach.value) return null; if (h.chal) return <div class="mis"><div class="chal" style={{ display: 'block' }}>{h.chal.text}{h.chal.need > 1 && <b class="num"> {Math.min(h.chal.need, Math.floor(h.chal.have))}/{h.chal.need}</b>}<i style={{ transform: `scaleX(${h.chal.t})` }} /></div></div>; return m ? <div class="mis"><div><span>{m.text}</span></div></div> : null }
+function Buttons() { rev.value; const h = hud.value!, p = profile.value!, tp = canLearnAny(p) ? talentPoints(p) : 0, nw = p.bag.filter(i => i.fresh).length; const B = (n: string, a: string, t: string, c = 0) => <button class="tb" data-g={a} title={t} aria-label={t} onClick={() => game.act(a)}><Ic n={n} />{c > 0 && <i>{c}</i>}</button>; return <div class="top"><span class="cash num"><Ic n="gold" s={17} />{fmt(h.gold)}</span>{screen.value === 'run' && h && device.value === 'touch' && Math.min(innerWidth, innerHeight) < 600 && !coach.value && B('map', 'map', 'Karte')}{B('bag', 'inv', 'Tasche (I)', compact.value ? nw + tp : nw)}{(!compact.value || coach.value?.hl === 'talents') && B('tree', 'talents', 'Talente (T)', tp)}{B('pause', 'pause', 'Pause (Esc)')}</div> }
 // ---------- touch
 const POS: [number, number][] = [[101, 18], [78, 78], [169, 18], [154, 85]]
 function Touch() {
@@ -55,7 +57,7 @@ function Touch() {
   useEffect(() => () => { c.stick = { x: 0, y: 0, on: false }; c.tAtk = false; c.skAim = null; c.tAim = null }, [])
   const u = ultOf(p.cls)
   return <><div class="stickz on" ref={z} onPointerDown={e => { if (id.current >= 0) return; id.current = e.pointerId; z.current!.setPointerCapture(e.pointerId); o.current = { x: e.clientX, y: e.clientY }; c.setDev('touch'); mv(e) }} onPointerMove={mv} onPointerUp={up} onPointerCancel={up} />
-    <div class="stick" data-g="stick" style={st ? { left: st.x + 'px', top: st.y + 'px' } : { left: 'calc(84px + var(--sl))', bottom: 'calc(84px + var(--sb))', opacity: .55 }}><i style={st ? { transform: `translate(${st.dx}px,${st.dy}px)` } : {}} /></div>
+    <div class="stick" data-g="stick" style={st ? { left: st.x + 'px', top: st.y + 'px' } : { left: 'calc(var(--sx,84px) + var(--sl))', bottom: 'calc(84px + var(--sb))', opacity: .55 }}><i style={st ? { transform: `translate(${st.dx}px,${st.dy}px)` } : {}} /></div>
     {screen.value === 'run' && <div class="pad"><Hold /><TB x={19} y={102} n="dodge" k="dodge" off={!h.dodge} t={h.dodge > 1 ? String(h.dodge) : ''} />{[0, 1, 2, 3].map(i => { const s = h.sk[i]; return s.id ? <TB key={i} x={POS[i][0]} y={POS[i][1]} n={s.id} k={'s' + i} col={ELEM[skillById[s.id].elem].col} off={!s.ok} cd={s.cd} max={s.max} aim t={s.ch > 1 ? String(s.ch) : ''} /> : null })}<TB x={50} y={166} n="pot" k="pot" col="#ff5a78" off={!h.pots} t={String(h.pots)} />{h.ult >= 100 && <TB x={111} y={138} n={u.id} k="ult" col={CLASSES[p.cls].col} aim rdy />}</div>}</>
 }
 function Hold() { const [d, s] = useState(false), id = useRef(-1), o = useRef({ x: 0, y: 0 }); const end = () => { id.current = -1; s(false); game.ctl.tAtk = false; game.ctl.tAim = null }; return <div data-g="atk" class={'tbn atk on' + (d ? ' dn' : '')} onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); id.current = e.pointerId; o.current = { x: e.clientX, y: e.clientY }; s(true); game.ctl.setDev('touch'); game.ctl.tAtk = true; game.ctl.tap('atk') }} onPointerMove={e => { if (e.pointerId !== id.current) return; const x = e.clientX - o.current.x, y = e.clientY - o.current.y, l = Math.hypot(x, y); game.ctl.tAim = l > 26 ? { x: x / l, y: y / l } : null }} onPointerUp={end} onPointerCancel={end}><Ic n="atk" /></div> }
@@ -65,16 +67,17 @@ function TB({ x, y, n, k, col, off, cd = 0, max = 1, t, aim, rdy }: { x: number;
 }
 // ---------- overlays shared by hub and run
 export function Voice() { const v = voice.value; if (!v || talk.value || screen.value === 'result' || (panel.value && panel.value !== 'offer')) return null; const w = who(v.who); return <div class="voice" key={v.id}><p style={{ '--c': w.c }}><b>{w.n}</b> {v.text}</p></div> }
-export function Banner() { const b = banner.value; if (!b || panel.value) return null; return <div class={'ban ' + (b.kind ?? '')} key={b.id} style={{ '--c': b.col }}><b style={{ '--n': Math.max(8, b.big.length) }}>{b.big}</b>{b.sub && <span>{b.sub}</span>}</div> }
+export function Banner() { const b = banner.value; if (!b || panel.value || (compact.value && /tier|chal/.test(b.kind ?? ''))) return null; return <div class={'ban ' + (b.kind ?? '')} key={b.id} style={{ '--c': b.col }}><b style={{ '--n': Math.max(8, b.big.length) }}>{b.big}</b>{b.sub && <span>{b.sub}</span>}</div> }
 export function Toasts() { const C: Record<string, string> = { quest: '#35dcff', done: '#58ff8a', ach: '#ffb02e', boon: '#ff2a55', scrap: '#a3b6c4', core: '#c18bff' }, N: Record<string, string> = { quest: 'list', done: 'check', ach: 'trophy', boon: 'gift', scrap: 'scrap', core: 'core', info: 'eye' }; return <div class="toasts" aria-live="polite">{toasts.value.map(t => <div class="toast" key={t.id} style={{ '--c': t.item ? RARITY[t.item.rar].col : C[t.kind] }}>{t.item ? <Pic it={t.item} /> : <Ic n={N[t.kind] ?? 'eye'} s={20} />}<div><b>{t.text}{t.n && t.n > 1 ? ` +${t.n}` : ''}</b>{t.item ? <span>{RARITY[t.item.rar].name}, Stufe {t.item.lvl}</span> : t.sub ? <span>{t.sub}</span> : null}</div></div>)}</div> }
-/** phones have room for one text at a time: the speaker goes first, the hint follows */
-export const tight = () => device.value === 'touch' && innerWidth < innerHeight && innerHeight < 720
-export function Hint() { const h = hint.value; if (!h || coach.value || panel.value || talk.value || (tight() && voice.value)) return null; return <div class="hint" key={h.id}>{h.k && <kbd>{h.k}</kbd>}<span>{h.t}</span></div> }
+/** phones have room for one text at a time: open coach card, then the speaker, then a hint. The folded card stays as a slim line */
+export function Msgs() { const c = coach.value, talks = !!voice.value && !(c && coachBig.value); return <><div class="slot">{c ? <Coach /> : !talks && <Hint />}{talks && <Voice />}</div>{c?.hl && !talk.value && !panel.value && <Spot k={c.hl} key={c.hl + screen.value} />}</> }
+export function Hint() { const h = hint.value; if (!h || coach.value || panel.value || talk.value ) return null; return <div class="hint" key={h.id}>{h.k && <kbd>{h.k}</kbd>}<span>{h.t}</span></div> }
 /** the instruction card of the guided start; inside a panel it becomes a strip at the top of it */
 export function Coach({ strip }: { strip?: boolean }) {
   const t = coach.value; if (!t || talk.value || !!panel.value !== !!strip) return null; const run = screen.value === 'run'
+  if (compact.value && !strip && !coachBig.value) return <button class="fold" aria-label={`${t.title}, Anleitung zeigen`} onClick={() => game.coachFold()}><b>{t.title}</b>{t.need! > 1 && <span class="num">{t.have} von {t.need}</span>}<i>?</i></button>
   return <><section class={'coach' + (strip ? ' strip' : '')} key={t.id} aria-live="polite"><div class="cin"><h3>{t.title}{t.need! > 1 && <span class="num">{t.have} von {t.need}</span>}</h3><p>{t.text}</p></div>{!strip && !!t.keys?.length && <div class="ks">{t.keys.map(k => <kbd>{k}</kbd>)}</div>}
-    <div class="cft"><div class="stp" role="img" aria-label={`Schritt ${t.step} von ${t.of}`}>{Array.from({ length: t.of ?? 0 }, (_, i) => <i class={i + 1 < t.step! ? 'o' : i + 1 === t.step ? 'n' : ''} />)}</div>{t.next && <button class="b p s" onClick={() => game.coachNext()}>Verstanden</button>}{t.skip && !strip && <button class="lk" onClick={() => game.coachSkip()}>{t.skip}</button>}</div></section>{!strip && t.hl && <Spot k={t.hl} key={t.hl + run} />}</>
+    <div class="cft"><div class="stp" role="img" aria-label={`Schritt ${t.step} von ${t.of}`}>{Array.from({ length: t.of ?? 0 }, (_, i) => <i class={i + 1 < t.step! ? 'o' : i + 1 === t.step ? 'n' : ''} />)}</div>{t.next && <button class="b p s" onClick={() => game.coachNext()}>Verstanden</button>}{t.skip && !strip && <button class="lk" onClick={() => game.coachSkip()}>{t.skip}</button>}</div></section>{!strip && !compact.value && t.hl && <Spot k={t.hl} key={t.hl + run} />}</>
 }
 /** a pulsing frame around the control the card talks about */
 function Spot({ k }: { k: string }) {

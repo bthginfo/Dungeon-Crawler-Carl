@@ -7,8 +7,10 @@ import { device, fatal, game, panel, screen, talk } from './app/session'
 import { arrows } from './ui/panels'
 import { App } from './ui/screens'
 import { snd } from './audio'
+import { compact } from './app/guide'
 const $ = (id: string) => document.getElementById(id)!
 render(<App />, $('ui'))
+effect(() => { compact.value = device.value === 'touch'; document.body.classList.toggle('ph', compact.value) })
 // a tap that opened a sheet must not press what appears under the finger; keyboard focus follows the sheet
 let opened = 0
 effect(() => { void panel.value; void talk.value; void screen.value; opened = performance.now(); document.body.classList.toggle('touch', device.value === 'touch'); setTimeout(() => { if (device.value !== 'kbm') return; const b = ['.talk .b.p', '.sheet .foot .b.p:not([disabled])', '.sheet .b.p:not([disabled])', '.sheet .ad', '.sheet .body button:not([disabled])', '.sheet button', '.talk button', '.title .b.p', '.create .cl.on'].map(q => document.querySelector<HTMLElement>(q)).find(Boolean); if (b && !b.closest('.hud') && document.activeElement?.closest('.sheet,.talk,input') == null) b.focus({ preventScroll: true }) }, 60) })

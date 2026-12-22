@@ -13,7 +13,7 @@ import { BEATS, FINDS, PLACE, sceneById, SCENES, type Choice, type Scene } from 
 import { reveal } from '../ui/map'
 import { snd } from '../audio'
 import { Controls } from '../input'
-import { castingTip, coach, hubTip, LINES, MISS } from './guide'
+import { castingTip, coach, coachBig, hubTip, LINES, MISS, compact } from './guide'
 import { loadPack, MaterialLibrary, models } from '../render/assets'
 import { GameView } from '../render/gameview'
 import { G } from '../render/material'
@@ -112,10 +112,12 @@ async forget() {
   miss = ''; missT = 0; cT = 0
   guide(dt: number) {
     if ((this.cT -= dt) > 0) return; this.cT = .12; const s = this.sim, p = profile.value; if ((this.missT -= .12) < 0) this.miss = ''; let t = null; if (s && p && !talk.value && !film.value && !this.busy && (screen.value === 'run' || screen.value === 'hub') && !(banner.value?.kind ?? '').startsWith('epi')) t = s.course && !s.done ? castingTip(s, device.value, panel.value === 'inv', this.miss) : s.hub && settings.value.hints ? hubTip(p, s, device.value, panel.value) : null
-    const o = coach.value; if (!t) { if (o) { coach.value = null; if (this.view) this.view.mark = null; if (s?.hub) this.goalHub() } return } if (!o || o.id !== t.id || o.text !== t.text || o.have !== t.have || o.keys?.join() !== t.keys?.join()) { if (!o || o.id !== t.id) snd.fx('ui'); coach.value = t } if (this.view) { this.view.mark = t.mark ?? null; if (s!.hub || s!.course) this.view.objective = t.mark ? { x: t.mark.x, z: t.mark.z, text: t.mark.text || 'Hier entlang', col: '#ffb02e' } : null }
+    const o = coach.value; if (!t) { if (o) { coach.value = null; if (this.view) this.view.mark = null; if (s?.hub) this.goalHub() } return } if (!o || o.id !== t.id || o.text !== t.text || o.have !== t.have || o.keys?.join() !== t.keys?.join()) { if (!o || o.id !== t.id) snd.fx('ui'); if (!o || o.id !== t.id || o.text !== t.text) { coachBig.value = t.id !== 'weiter'; this.foldT = 3.5 + t.text.length * .045 } coach.value = t } else if (compact.value && !t.next && coachBig.value && (this.foldT -= .12) <= 0) coachBig.value = false; if (this.view) { this.view.mark = t.mark ?? null; if (s!.hub || s!.course) this.view.objective = t.mark ? { x: t.mark.x, z: t.mark.z, text: t.mark.text || 'Hier entlang', col: '#ffb02e' } : null }
   }
   /** button on the instruction card */
   coachNext() { const c = this.sim?.course; if (c?.step.id === 'quote') c.next() }
+  foldT = 0
+  coachFold() { coachBig.value = !coachBig.value; this.foldT = 12; snd.fx('ui') }
   coachSkip() { const p = profile.value, s = this.sim; if (!p || !s || this.busy) return; snd.fx('ui'); coach.value = null; if (s.hub) { p.flags.tour = 9; this.goalHub(); this.save(); return } if (p.ep === 0) { p.ep = 1; this.count('ep:a0'); p.medals.a0 = Math.max(1, p.medals.a0 ?? 0); if (p.lvl < 2) gainXp(p, xpNeed(1) - p.xp); this.stock(p) } p.flags.tour ??= 1; panel.value = null; void this.home() }
   /** any input ends a film shot early */
   skip() { const c = this.st.cine; if (c?.hold && c.t > .25 && c.t < c.hold && !this.busy) { const h = Math.min(1, c.t / (c.hold + c.out * .4)), e = h * (2 - h), P = c.a.p.clone().lerp(c.b.p, e), l = c.a.l.clone().lerp(c.b.l, e), q = { p: P, l, fov: c.a.fov + (c.b.fov - c.a.fov) * e }; this.st.film(q, q, 0, .7) } }
@@ -172,7 +174,7 @@ async forget() {
   setCut(id: string, v: number) { const p = profile.value!, k = 'v:' + id; if (p.flags[k] === v) delete p.flags[k]; else if (p.flags[k] || cutUsed(p.flags) < cutTotal(p.lvl)) p.flags[k] = v; else { snd.fx('deny'); return } snd.fx('ui'); this.updHud(); fresh(); this.save() }
   bind(i: number, id: string) { const p = profile.value!; const j = p.slots.indexOf(id); if (j >= 0) p.slots[j] = p.slots[i]; p.slots[i] = id; snd.fx('ui'); this.updHud(); fresh(); this.save() }
   // ---------- voices
-  say(l: string) { const i = l.indexOf(':'); this.vq.push({ who: l.slice(0, i), text: l.slice(i + 1) }); if (this.vq.length > 5) this.vq.splice(0, this.vq.length - 5) }
+  say(l: string) { const i = l.indexOf(':'); if (compact.value && this.sim?.course) this.vq = []; this.vq.push({ who: l.slice(0, i), text: l.slice(i + 1) }); if (this.vq.length > 5) this.vq.splice(0, this.vq.length - 5) }
   regie(k: string, force = false) { if (this.sayCd > 0 && !force) return; if (this.vq.length > 1) return; const a = REGIE[k]; if (!a) return; this.sayCd = 11; this.say('regie:' + pick(a)) }
   // ---------- panels
   act(a: string) {
@@ -334,7 +336,7 @@ async forget() {
     const s = this.sim!; this.fp.n++; this.fp.t += raw; if (this.fp.t >= 1) { const f = this.fp.n / this.fp.t; fps.value = Math.round(f); this.fp.n = this.fp.t = 0; if (live && !document.hidden) { if (f < 42) { this.fp.bad++; this.fp.good = 0 } else { this.fp.bad = Math.max(0, this.fp.bad - 1); this.fp.good = f > 57 ? this.fp.good + 1 : 0 } if (this.fp.bad >= 3 && this.st.scale > .56) { this.st.scale = Math.max(.55, this.st.scale - .12); this.fp.bad = 0; this.st.resize(innerWidth, innerHeight, devicePixelRatio) } else if (this.fp.good >= 14 && this.st.scale < 1) { this.st.scale = Math.min(1, this.st.scale + .08); this.fp.good = 0; this.st.resize(innerWidth, innerHeight, devicePixelRatio) } } }
     if ((this.hudT -= dt) <= 0) { this.hudT = .06; if (screen.value === 'run' || screen.value === 'hub') { this.updHud(); this.objective(); const h = hud.value!; snd.heatT = s.hub ? .3 : h.boss ? 1 : h.fight ? .55 + h.tier * .12 : .12; if (!s.hub && live) { s.peak = Math.max(s.peak, s.quote) } } }
     this.guide(raw); if (live && !s.hub) { if (!s.course) this.hints(dt); if ((this.qT -= dt) <= 0) { this.qT = .5; quoteLog.push(s.quote); if (quoteLog.length > 60) quoteLog.shift() } this.sayCd -= dt; const fight = hud.value?.fight; this.idleT = fight ? 0 : this.idleT + dt; reveal(s); this.beats(); if (this.idleT > 38) { this.idleT = 0; this.regie('idle') } if (s.P.hp < s.S.maxHp * .28 && !s.P.dead && (this.lowT -= dt) <= 0) { this.lowT = 40; this.regie('low') } }
-    if ((this.vT -= dt) <= 0) { const n = this.vq.shift(); if (n && (screen.value === 'run' || screen.value === 'hub' || screen.value === 'result')) { voice.value = { ...n, id: tid++ }; this.vT = Math.min(7, 1.7 + n.text.length * .048); this.blab = Math.min(16, n.text.length / 5) } else if (voice.value) voice.value = null } if (this.blab > 0 && (this.blT -= dt) <= 0) { this.blT = .075; this.blab--; const w = voice.value?.who; snd.fx('talk', { v: w === 'k7' ? 2 : w === 'regie' ? 1.05 : .6 }) }
+    if ((this.vT -= dt) <= 0) { const wait = compact.value && screen.value !== 'result' && (!!banner.value || (!!coach.value && coachBig.value)), n = wait ? undefined : this.vq.shift(); if (n && (screen.value === 'run' || screen.value === 'hub' || screen.value === 'result')) { voice.value = { ...n, id: tid++ }; this.vT = Math.min(7, 1.7 + n.text.length * .048); this.blab = Math.min(16, n.text.length / 5) } else if (voice.value) voice.value = null } if (this.blab > 0 && (this.blT -= dt) <= 0) { this.blT = .075; this.blab--; const w = voice.value?.who; snd.fx('talk', { v: w === 'k7' ? 2 : w === 'regie' ? 1.05 : .6 }) }
     if (screen.value === 'run' && (this.saveT -= dt) <= 0) { this.saveT = 15; this.save() }
   }
   qT = 0; blab = 0; blT = 0

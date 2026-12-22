@@ -6,6 +6,8 @@ import { talentPoints, type Profile } from '../sim/profile'
 /** one instruction at a time, with the thing it talks about lit up on screen */
 export interface Tip { id: string; title: string; text: string; keys?: string[]; hl?: string; have?: number; need?: number; step?: number; of?: number; next?: boolean; skip?: string; mark?: { x: number; z: number; text: string } | null }
 export const coach = signal<Tip | null>(null)
+/** `compact` is the tidy layout for phones and tablets, `coachBig` says whether the card is open or folded to its title */
+export const compact = signal(false), coachBig = signal(true)
 type Dev = 'kbm' | 'touch' | 'pad'
 const D = (d: Dev, k: string, t: string, p: string) => d === 'kbm' ? k : d === 'touch' ? t : p
 export const LINES: Partial<Record<StepId | 'start', string[]>> = {
