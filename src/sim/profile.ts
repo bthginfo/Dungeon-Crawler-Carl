@@ -9,7 +9,7 @@ export interface Profile {
   quests: QuestState[]; ep: number; medals: Record<string, number>; best: Record<string, number>; flags: Record<string, number>; ach: string[]; seen: Record<string, number>; shop: Item[]; shopT: number; night: number; created: number
   st: { kills: number; deaths: number; time: number; gold: number; falls: number; breaks: number; perfect: number; boss: number; crits: number; maxQuote: number; items: number; leg: number; combo: number }
 }
-export const BASE: Record<Cls, { hp: number; armor: number; speed: number; en: number; ereg: number }> = { brecher: { hp: 150, armor: 16, speed: 5.1, en: 100, ereg: 4.5 }, klinge: { hp: 124, armor: 10, speed: 5.9, en: 100, ereg: 5.5 }, resonanz: { hp: 104, armor: 7, speed: 5.4, en: 100, ereg: 6 } }
+export const BASE: Record<Cls, { hp: number; armor: number; speed: number; en: number; ereg: number }> = { brecher: { hp: 150, armor: 16, speed: 5.1, en: 100, ereg: 4.5 }, klinge: { hp: 134, armor: 14, speed: 5.9, en: 100, ereg: 5.5 }, resonanz: { hp: 116, armor: 9, speed: 5.4, en: 100, ereg: 6 } }
 export const MAXLVL = 40
 export const xpNeed = (l: number) => Math.round(55 * l ** 1.66 + 35)
 export type Stats = Record<string, number>

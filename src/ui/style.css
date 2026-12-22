@@ -144,3 +144,5 @@ input[type=text]{font:700 18px var(--body);width:100%;min-height:48px;padding:0 
 @media (orientation:portrait) and (max-height:720px) and (max-width:640px){.touch .voice{bottom:auto;top:calc(168px + var(--st))}.touch .hud:has(.bossb)~.voice{top:calc(200px + var(--st))}.touch .toasts,.touch .hud~.hint~.toasts{top:calc(254px + var(--st));width:150px}.touch .toast:nth-last-child(n+2),.touch .toast span{display:none}
   .res{gap:10px}.res h1{font-size:32px}.res canvas{height:44px}.res .stars{font-size:28px}.res .kp{gap:6px 18px}.res .kp b{font-size:20px}.res .kp span{font-size:13px}.res .kp div{min-width:84px}}
 @media (max-width:640px),(max-height:520px){.res .ends0{position:sticky;bottom:-2px;background:linear-gradient(0deg,rgba(6,11,16,.98) 78%,transparent);padding:16px 0 4px;z-index:2}}
+
+@media (min-width:901px){.ban.tier{top:11%}.ban.tier b{font-size:min(clamp(24px,3.2vw,46px),calc((100vw - 48px)/(var(--n)*var(--cw,.92))))}}

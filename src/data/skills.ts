@@ -3,7 +3,7 @@ export type Elem = 'phys' | 'fire' | 'shock' | 'frost' | 'acid' | 'sound'
 export const ELEM: Record<Elem, { name: string; col: string }> = { phys: { name: 'Physisch', col: '#ffe2c0' }, fire: { name: 'Feuer', col: '#ff7a1f' }, shock: { name: 'Strom', col: '#58d8ff' }, frost: { name: 'Frost', col: '#a8ecff' }, acid: { name: 'Säure', col: '#9dff3a' }, sound: { name: 'Schall', col: '#c18bff' } }
 export interface Skill {
   id: string; cls: Cls; name: string; desc: string; lvl: number; cd: number; cost: number; cast: number; elem: Elem; kind: 'melee' | 'dash' | 'nova' | 'proj' | 'zone' | 'turret' | 'buff' | 'pull' | 'spin' | 'blink' | 'decoy' | 'beam' | 'chain' | 'meteor' | 'rewind' | 'slowmo'
-  dmg: number; r?: number; range?: number; arc?: number; n?: number; dur?: number; tick?: number; knock?: number; stun?: number; slow?: number; speed?: number; pierce?: number; shield?: number; waves?: number; w?: number; mods?: Record<string, number>; ult?: boolean; anim?: string
+  dmg: number; r?: number; range?: number; arc?: number; n?: number; dur?: number; tick?: number; knock?: number; stun?: number; slow?: number; speed?: number; pierce?: number; shield?: number; waves?: number; w?: number; mods?: Record<string, number>; ult?: boolean; anim?: string; v?: number
 }
 export const CLASSES: Record<Cls, { name: string; model: string; role: string; desc: string; col: string; weapon: string; stats: { l: string; v: number }[] }> = {
   brecher: { name: 'Brecher', model: 'monteur', role: 'Nahkampf, hält viel aus', col: '#ff9a3c', weapon: 'Hydraulikhammer', desc: 'Früher Abrisstechnik, heute lebende Abrissbirne. Der Exo-Rahmen war für Beton gedacht. Knochen sind weicher.', stats: [{ l: 'Schaden', v: 3 }, { l: 'Zähigkeit', v: 5 }, { l: 'Tempo', v: 2 }] },

@@ -8,10 +8,10 @@ export const BOONS: Boon[] = [
 ]
 /** Mika's dishes: one per episode, eaten before the show */
 export const MEALS: Boon[] = [
-  { id: 'e1', by: 'MIKA', name: 'Elf-Tage-Brühe', text: '20 % mehr Lebenspunkte, 15 % mehr Panzerung.', mods: [['hpPct', .2], ['armorPct', .15]] },
-  { id: 'e2', by: 'MIKA', name: 'Dornling im eigenen Saft', text: '14 % mehr Schaden, 5 % mehr kritische Trefferchance.', mods: [['dmgPct', .14], ['crit', .05]] },
-  { id: 'e3', by: 'MIKA', name: 'Schneemann-Sorbet', text: '14 % kürzere Abklingzeit, 8 % mehr Lauftempo.', mods: [['cdr', .14], ['move', .08]] },
-  { id: 'e4', by: 'MIKA', name: 'Zwergenpfanne', text: '40 % mehr Fundglück, 25 % mehr Quote.', mods: [['luck', .4], ['quote', .25]] },
-  { id: 'e5', by: 'MIKA', name: 'Rattenspieß, scharf', text: '12 % mehr Angriffstempo, 2 % Lebensraub.', mods: [['aspd', .12], ['steal', .02]] },
+  { id: 'e1', by: 'MIKA', name: 'Elf-Tage-Brühe', text: '35 % mehr Lebenspunkte, 30 % mehr Panzerung.', mods: [['hpPct', .35], ['armorPct', .3]] },
+  { id: 'e2', by: 'MIKA', name: 'Dornling im eigenen Saft', text: '25 % mehr Schaden, 10 % mehr kritische Trefferchance.', mods: [['dmgPct', .25], ['crit', .1]] },
+  { id: 'e3', by: 'MIKA', name: 'Schneemann-Sorbet', text: '25 % kürzere Abklingzeit, 12 % mehr Lauftempo.', mods: [['cdr', .25], ['move', .12]] },
+  { id: 'e4', by: 'MIKA', name: 'Zwergenpfanne', text: '70 % mehr Fundglück, 40 % mehr Quote.', mods: [['luck', .7], ['quote', .4]] },
+  { id: 'e5', by: 'MIKA', name: 'Rattenspieß, scharf', text: '20 % mehr Angriffstempo, 4 % Lebensraub.', mods: [['aspd', .2], ['steal', .04]] },
 ]
 export const SPONSOR: Record<string, { col: string; line: string }> = { MIKA: { col: '#ff7a1f', line: 'Iss.' }, KNURR: { col: '#ff8a1c', line: 'Der Energydrink, der zurückknurrt.' }, HIRNFROST: { col: '#7fe6ff', line: 'Eiscreme ab minus 90 Grad.' }, FROHSINN: { col: '#b78cff', line: 'Bestattungen mit Herz. Meistens deinem.' }, 'KANAL NULL': { col: '#ff2a6d', line: 'Wir sehen dich. Immer.' } }

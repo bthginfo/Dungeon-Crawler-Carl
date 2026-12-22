@@ -10,7 +10,8 @@ export class Overlay {
   proj(x: number, y: number, z: number): [number, number] | null { V.set(x, y, z).project(this.st.cam); if (V.z > 1 || Math.abs(V.x) > 1.15 || Math.abs(V.y) > 1.2) return null; return [(V.x * .5 + .5) * this.w, (-V.y * .5 + .5) * this.h] }
   num(x: number, y: number, z: number, s: string, col: string, size: number, crit = false, key?: number, v?: number) {
     if (!this.showNums) return; if (key !== undefined && v !== undefined) { const n = this.nums.find(n => n.key === key && n.t < .28 && n.crit === crit && n.col === col); if (n) { n.v! += v; n.s = fmt(n.v!); n.t = Math.min(n.t, .06); n.size = Math.min(size * 1.35, n.size + .8); return } }
-    if (this.nums.length > 44) this.nums.shift(); this.nums.push({ x, y, z, t: 0, dur: crit ? .95 : .72, s, col, size, vx: (Math.random() - .5) * 46, crit, key, v })
+    for (let k = 0; k < 4; k++) if (this.nums.some(n => n.t < .3 && Math.abs(n.x - x) + Math.abs(n.z - z) < 1.1 && Math.abs(n.y - y) < .36)) y += .42; else break
+    if (this.nums.length > 32) this.nums.shift(); this.nums.push({ x, y, z, t: 0, dur: crit ? .95 : .72, s, col, size, vx: (Math.random() - .5) * 46, crit, key, v })
   }
   begin() { const c = this.c; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, this.w, this.h) }
   bar(x: number, y: number, z: number, w: number, f: number, col: string, ghost: number, o: { shield?: number; elite?: boolean; label?: string } = {}) {
