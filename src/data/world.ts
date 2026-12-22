@@ -1,5 +1,9 @@
-import type { RoomKind } from '../sim/level'
-export interface Episode { id: string; act: number; n: number; title: string; time: string; blurb: string; lvl: number; set: number; main: number; side: number; boss?: string; mobs: string[]; elites: string[]; size: number; tags?: Record<number, string>; kinds?: Partial<Record<number, RoomKind>>; sideKinds?: RoomKind[]; intro: string[]; outro: string[] }
+import type { Mood, RoomKind } from '../sim/level'
+import type { LayoutId } from '../sim/layouts'
+import { ZONES, type ZoneDef } from './zones'
+/** what makes an evening play differently: darkness, a wall that follows, cold, conveyor belts, switches that have to be held */
+export type Rule = 'dunkel' | 'flucht' | 'kalt' | 'band' | 'halten' | 'casting'
+export interface Episode { id: string; act: number; n: number; title: string; time: string; blurb: string; lvl: number; set: number; main: number; side: number; boss?: string; mobs: string[]; elites: string[]; size: number; tags?: Record<number, string>; kinds?: Partial<Record<number, RoomKind>>; sideKinds?: RoomKind[]; intro: string[]; outro: string[]; layout?: LayoutId; rule?: Rule; mood?: Mood; zone?: ZoneDef }
 export interface Act { n: number; name: string; genre: string; col: string; text: string }
 export const ACTS: Act[] = [
   { n: 1, name: 'Vorabend', genre: 'Pendlerdrama', col: '#ff1f6b', text: 'Die geflutete U-Bahn unter der Stadt. Hier wartet niemand mehr auf den Zug. Der Zug wartet auf dich.' },
@@ -9,7 +13,8 @@ export const ACTS: Act[] = [
   { n: 5, name: 'Sendezentrale', genre: 'In eigener Sache', col: '#ffcf4a', text: 'Hinter den Kulissen von Kanal Null. Ab hier gibt es kein Drehbuch mehr.' },
   { n: 6, name: 'Mediathek', genre: 'Wiederholungen', col: '#ffb454', text: 'Das Bandarchiv unter Gleis Null. Hier läuft jede Staffel weiter, auch wenn oben längst niemand mehr sendet.' },
 ]
-export const EPISODES: Episode[] = [
+const BASE: Episode[] = [
+  { id: 'a0', act: 1, n: 0, title: 'Casting', time: '18:04', blurb: 'Kamera 7 zeigt dir alles, was du zum Überleben brauchst. Zehn Minuten, sechs kleine Sets.', lvl: 1, set: 1, main: 7, side: 0, mobs: ['statist'], elites: ['kontrolleur'], size: .5, intro: [], outro: ['regie:Bestanden. Das Formular sagt „überlebt“. Mehr Felder hat es nicht.'] },
   { id: 'a1e1', act: 1, n: 1, title: 'Bitte zurückbleiben', time: '18:05', blurb: 'Dein erster Auftritt. Finde den Weg durch die Station Mitte.', lvl: 1, set: 1, main: 5, side: 2, mobs: ['statist', 'kabelratte'], elites: ['kontrolleur'], size: .8, intro: ['regie:Und … Kamera läuft! Willkommen bei „Todesquote“, der Sendung, in der die Kandidaten sterben und die Zuschauer zappen.', 'k7:Hallo. Ich bin Kamera 7. Ich filme dich. Bitte stirb nicht sofort, das wackelt so.'], outro: ['regie:Überlebt. In der ersten Folge! Das hatten wir seit … Moment … noch nie.'] },
   { id: 'a1e2', act: 1, n: 2, title: 'Schienenersatzverkehr', time: '18:50', blurb: 'In den Wartungstunneln fehlt ein Signalkern. Ohm braucht ihn.', lvl: 3, set: 1, main: 7, side: 4, mobs: ['statist', 'kabelratte', 'tonangler', 'scheinwerfer'], elites: ['kontrolleur'], size: 1, tags: { 3: 'signalkern' }, intro: ['regie:Heute neu im Ensemble: Leute, die besser bewaffnet sind als du.', 'k7:Die Scheinwerfer zielen, bevor sie schießen. Das ist höflich. Nutz das aus.'], outro: ['k7:Signalkern gesichert. Ohm wird sich freuen. Auf Ohm-Art. Also gar nicht sichtbar.', 'regie:Meine erste Staffel ist dreißig Jahre her. Deine Stadt fehlt oben seit 18:04 Uhr. Glaub mir, das zweite fühlt sich länger an.'] },
   { id: 'a1e3', act: 1, n: 3, title: 'Endstation', time: '19:40', blurb: 'Auf Gleis Null regiert der Fahrdienstleiter. Er kennt keine Kulanz.', lvl: 5, set: 1, main: 7, side: 3, boss: 'fahrdienstleiter', mobs: ['statist', 'kabelratte', 'tonangler', 'scheinwerfer', 'durchsage'], elites: ['kontrolleur', 'weichensteller'], size: 1.05, intro: ['regie:Staffelhöhepunkt! Vierzig Dienstjahre, null Verspätungen, null Überlebende: der Fahrdienstleiter!', 'k7:Wenn auf dem Boden Gleise leuchten, steh woanders.'], outro: ['regie:Der Fahrdienstleiter ist … abgefahren. Ich habe dreißig Jahre auf diesen Satz gewartet.', 'k7:Die Regie hat gerade gelacht. Das macht sie sonst nicht.'] },
@@ -29,17 +34,54 @@ export const EPISODES: Episode[] = [
   { id: 'a6e2', act: 6, n: 2, title: 'Endlosschleife', time: '05:10', blurb: 'Drei Masterspulen halten die Kandidaten früherer Staffeln fest. Halt sie an.', lvl: 36, set: 6, main: 10, side: 4, mobs: ['bandwurm', 'standbild', 'archivar'], elites: ['vorfuehrer'], size: 1.5, tags: { 2: 'spule', 4: 'spule', 6: 'spule' }, intro: ['regie:Schau auf die Uhr. Es ist immer noch zehn nach fünf. Es ist hier immer zehn nach fünf.', 'k7:Treffer kommen zweimal. Bleib nie da stehen, wo es gerade erst geknallt hat.'], outro: ['regie:Auf der zweiten Spule war meine Staffel. Ich habe sie anhalten sehen. Danke. Jetzt bitte noch den Letzten im Saal.'] },
   { id: 'a6e3', act: 6, n: 3, title: 'Bitte nicht umschalten', time: '05:11', blurb: 'Einer sieht noch zu. Er sitzt seit der ersten Sendung in der ersten Reihe.', lvl: 39, set: 6, main: 8, side: 3, boss: 'zuschauer', mobs: ['bandwurm', 'standbild', 'archivar'], elites: ['vorfuehrer'], size: 1.55, intro: ['k7:Eine Minute ist vergangen. Das ist hier unten ein Ereignis.', 'regie:Neun Milliarden haben abgeschaltet. Einer nicht. Sag ihm, dass die Sendung vorbei ist. Sag es deutlich.'], outro: [] },
 ]
+/** floor plan, rule and light of every evening */
+const PLAN: Record<string, Pick<Episode, 'layout' | 'rule' | 'mood'>> = {
+  a0: { layout: 'casting', rule: 'casting', mood: { k: 1.1, tint: '#ffe2c0' } },
+  a1e1: { layout: 'kette' },
+  a1e2: { layout: 'tunnel', rule: 'dunkel', mood: { k: .5, a: '#ff8a1c', b: '#ffb02e', c: '#ff3a2a', fog: '#05070a', key: '#5a6c84', amb: '#04060a', haze: .16 } },
+  a1e3: { layout: 'gleis', mood: { a: '#ff3a2a', b: '#ffb02e', tint: '#ffd9b0', fog: '#0d0b0c', haze: .15 } },
+  a2e1: { layout: 'strasse', rule: 'band', mood: { k: 1.05, tint: '#f4f1e6' } },
+  a2e2: { layout: 'labyrinth', rule: 'kalt', mood: { k: .85, a: '#5ab8ff', b: '#bfe8ff', c: '#ff7a1c', warm: '#bfe0ff', tint: '#a8dcff', fog: '#0a141c', key: '#9cc8ec', amb: '#0a141e', haze: .2 } },
+  a2e3: { layout: 'arena', mood: { a: '#ff3a1a', b: '#ff9a2e', tint: '#ffc48a', fog: '#1a0a06', key: '#e09a70', haze: .16 } },
+  a3e1: { layout: 'inseln', mood: { tint: '#c8ffd8' } },
+  a3e2: { layout: 'nabe', mood: { a: '#d05aff', b: '#5affc8', c: '#ffc65a', warm: '#e0a0ff', tint: '#e0c4ff', fog: '#0d0815', key: '#a890d0', haze: .15 } },
+  a3e3: { layout: 'spirale', mood: { k: .9, a: '#ffb02e', b: '#ff6a3a', c: '#8aff5a', tint: '#ffe08a', fog: '#120f05', key: '#c4a860' } },
+  a4e1: { layout: 'ring' },
+  a4e2: { layout: 'passage', mood: { a: '#ff5a8a', b: '#ffd45a', c: '#5affd0', warm: '#ffd0a0', tint: '#ffdcc0', fog: '#1a1014', key: '#d8b8b0' } },
+  a4e3: { layout: 'arena', mood: { k: .72, a: '#ff2f4a', b: '#5ab0ff', tint: '#a8c4ff', fog: '#060a18', key: '#7a98e0', haze: .16 } },
+  a5e1: { layout: 'flucht', rule: 'flucht', mood: { a: '#ff1f3c', b: '#ff5a3c', tint: '#ffc0c0', fog: '#0e0507', haze: .14 } },
+  a5e2: { layout: 'nabe', rule: 'halten', mood: { a: '#8a5aff', b: '#3ad0ff', c: '#dfe8ff', tint: '#c4d0ff', fog: '#070818', key: '#8090e0' } },
+  a5e3: { layout: 'arena', mood: { a: '#ffcf4a', b: '#ff1f3c', c: '#ffffff', warm: '#ffe0a0', tint: '#ffe8c4', fog: '#0c0906', key: '#d0b890' } },
+  a6e1: { layout: 'labyrinth', rule: 'dunkel', mood: { k: .55, amb: '#050403', haze: .16 } },
+  a6e2: { layout: 'ring', mood: { a: '#3fe0c0', b: '#ffb454', tint: '#b8ffe8', fog: '#050e0c', key: '#7ac0b0' } },
+  a6e3: { layout: 'spirale', mood: { a: '#d8485a', b: '#ffb454', tint: '#ffc4a8', fog: '#120606' } },
+}
+const Z = (id: string, act: number, title: string, time: string, lvl: number, blurb: string, mobs: string[], elites: string[], intro: string[], outro: string[]): Episode => ({ id, act, n: 4, title, time, blurb, lvl, set: ZONES[id].set, main: 1, side: 0, mobs, elites, size: 1, intro, outro, layout: 'zone', mood: ZONES[id].mood, zone: ZONES[id] })
+/** open districts follow the finale of an act */
+const OUT: Record<string, Episode> = {
+  a1e3: Z('z1', 1, 'Außendreh: Bahnhofsviertel', '19:58', 6, 'Ein Stück deiner Stadt hängt im Schacht. Hier gibt es Straßen statt Räume, und Leute, die noch leben.', ['statist', 'kabelratte', 'tonangler', 'scheinwerfer', 'durchsage'], ['kontrolleur', 'weichensteller'], ['k7:Das ist kein Studio. Das ist … ein Bahnhofsviertel. Ein echtes. Es hängt einfach im Schacht.', 'regie:Außendreh. Hier gibt es keine Türen, die hinter dir zufallen. Geh, wohin du willst. Sie tun das auch.'], ['k7:Alle Laternen auf der Linie 13 sind an. Von hier oben sieht es aus wie eine Stadt.']),
+  a2e3: Z('z2', 2, 'Außendreh: Containerhafen', '21:50', 12, 'Der Hafen kam mit Kränen, Nebel und Nachtschicht. Wer hier verlädt, fragt nicht, was in den Kisten atmet.', ['beikoch', 'pfefferling', 'schleim', 'flambierer', 'tonangler', 'scheinwerfer'], ['fleischwolf', 'spuelmeister'], ['k7:Salz in der Luft. Es gibt hier unten kein Meer. Ich habe zweimal nachgesehen.', 'regie:Der Hafen gehört der Requisite. Alles, was ihr oben vermisst, liegt hier in Kisten.'], ['regie:In einer der Kisten war ein Stuhl. Mit meinem Namen darauf. Ich dachte, sie hätten ihn weggeworfen.']),
+  a3e3: Z('z3', 3, 'Außendreh: Vorstadt', '23:20', 18, 'Hier ist immer sieben Uhr abends. Die Sonne ist ein Scheinwerfer, der Rasen ist echt, die Nachbarn waren es auch.', ['zwerg', 'dornling', 'falter', 'knolle', 'schlauch'], ['komposter', 'vogelscheuche'], ['k7:Sonne. Ich habe noch nie Sonne gefilmt. Sie hat eine Seriennummer.', 'regie:Die Siedlung ist unser ältestes Format. Hier wird seit drei Staffeln gegrillt.'], ['k7:Es ist dunkel in der Vorstadt. Zum ersten Mal sieht man die Fenster, in denen jemand wohnt.']),
+  a4e3: Z('z4', 4, 'Außendreh: Vorfeld', '01:30', 24, 'Bunker, Masten und Scheinwerfer vor dem Sendeturm. Ab hier will dich niemand mehr filmen. Nur noch aufhalten.', ['puppe', 'nussknacker', 'mimik', 'lichterkette', 'drohne'], ['schneefraese', 'ladenhueter'], ['vesper:Sie haben das Sendegebiet verlassen. Kehren Sie um. Es folgt keine Wiederholung dieser Ansage.', 'k7:Das war sie selbst. Kein Band.'], ['regie:Du stehst vor der Tür. Ich sitze dahinter. Dreißig Jahre, und jetzt wird es ein Hausbesuch.']),
+}
+export const EPISODES: Episode[] = BASE.flatMap(e => { const q = { ...e, ...PLAN[e.id] }; return OUT[e.id] ? [q, OUT[e.id]] : [q] })
+/** order of the first release; its saves store positions in this list */
+export const OLD = BASE.map(e => e.id).filter(i => i !== 'a0')
+/** highest act a player has set foot in */
+export const actOf = (open: number) => EPISODES[Math.max(0, Math.min(EPISODES.length - 1, open))].act
+/** acts whose finale is done */
+export const actsDone = (open: number) => ACTS.filter(a => { const i = EPISODES.findIndex(e => e.id === `a${a.n}e3`); return open > i }).length
 export const epById = Object.fromEntries(EPISODES.map(e => [e.id, e])) as Record<string, Episode>
 
 /** difficulty: index is stored in the save, 0 is the default */
 export const DIFF = [{ name: 'Normal', hard: 0, text: '' }, { name: 'Leicht', hard: -1, text: 'Gegner halten weniger aus und schlagen schwächer zu.' }, { name: 'Schwer', hard: 1, text: 'Gegner schlagen härter zu, dafür fällt bessere Beute.' }, { name: 'Albtraum', hard: 1.7, text: 'Für volle Ausrüstung gedacht. Die beste Beute im Programm.' }]
 /** the endless night programme: every hour is a new set with guests from another one and one twist */
 export const MUTS = [{ id: 'dicht', name: 'Volle Besetzung', text: 'Mehr Gegner, die weniger aushalten.' }, { id: 'stars', name: 'Stargäste', text: 'Überall Anführer mit Sonderregeln.' }, { id: 'rasch', name: 'Zeitraffer', text: 'Gegner sind 25 % schneller.' }, { id: 'glas', name: 'Glashaus', text: 'Alle verursachen 60 % mehr Schaden. Du auch.' }, { id: 'reich', name: 'Jackpot', text: 'Doppelte Credits.' }, { id: 'technik', name: 'Tag der offenen Technik', text: 'In jedem Raum läuft Kulissentechnik.' }, { id: 'duenn', name: 'Dünne Luft', text: 'Heilung wirkt nur halb. Dafür fällt bessere Beute.' }, { id: 'wucht', name: 'Trampolin', text: 'Alles fliegt doppelt so weit.' }]
-export const NIGHT_FROM = 6
+export const NIGHT_FROM = EPISODES.findIndex(e => e.id === 'a2e3') + 1
 export function nightEp(h: number, lvl: number, open: number, rnd: () => number, last?: string, lastAct = 0): { ep: Episode; mut: (typeof MUTS)[number] } {
-  const acts = Array.from({ length: Math.max(2, Math.min(6, Math.ceil(open / 3))) }, (_, i) => i + 1), fresh = acts.filter(a => a !== lastAct), act = fresh[Math.floor(rnd() * fresh.length)], rest = acts.filter(a => a !== act), guest = rest[Math.floor(rnd() * rest.length)]
-  const cast = (a: number) => EPISODES.filter(e => e.act === a).at(-1)!, own = cast(act), g = cast(guest).mobs, boss = h % 4 === 0
-  const pool = MUTS.filter(m => m.id !== last), mut = pool[Math.floor(rnd() * pool.length)]; return { mut, ep: { ...own, id: 'nacht', n: h, title: `Stunde ${h}`, time: `${String((h + 4) % 24).padStart(2, '0')}:00`, blurb: '', lvl: Math.max(5, Math.round(lvl + 1 + (h - 1) * 1.8 + Math.max(0, h - 6) ** 1.4 * .22)), main: boss ? 4 : 5, side: 2, sideKinds: ['shrine', 'treasure'], boss: boss ? own.boss : undefined, mobs: [...own.mobs, g[Math.floor(rnd() * g.length)], g[Math.floor(rnd() * g.length)]].filter((m, i, a) => a.indexOf(m) === i), size: Math.min(1.7, 1.05 + h * .05), tags: undefined, kinds: undefined, intro: [], outro: [] } }
+  const acts = Array.from({ length: Math.max(2, Math.min(6, actOf(open - 1))) }, (_, i) => i + 1), fresh = acts.filter(a => a !== lastAct), act = fresh[Math.floor(rnd() * fresh.length)], rest = acts.filter(a => a !== act), guest = rest[Math.floor(rnd() * rest.length)]
+  const cast = (a: number) => EPISODES.filter(e => e.act === a && !e.zone).at(-1)!, own = cast(act), g = cast(guest).mobs, boss = h % 4 === 0
+  const pool = MUTS.filter(m => m.id !== last), mut = pool[Math.floor(rnd() * pool.length)]; return { mut, ep: { ...own, id: 'nacht', n: h, title: `Stunde ${h}`, time: `${String((h + 4) % 24).padStart(2, '0')}:00`, blurb: '', lvl: Math.max(5, Math.round(lvl + 1 + (h - 1) * 1.8 + Math.max(0, h - 6) ** 1.4 * .22)), main: boss ? 4 : 5, side: 2, sideKinds: ['shrine', 'treasure'], boss: boss ? own.boss : undefined, mobs: [...own.mobs, g[Math.floor(rnd() * g.length)], g[Math.floor(rnd() * g.length)]].filter((m, i, a) => a.indexOf(m) === i), size: Math.min(1.7, 1.05 + h * .05), tags: undefined, kinds: undefined, intro: [], outro: [], layout: boss ? 'arena' : (['kette', 'inseln', 'strasse', 'tunnel', 'labyrinth'] as const)[Math.floor(rnd() * 5)], rule: undefined } }
 }
 
 /** lines that depend on what the player did with the channel at the end of act 5: 1 switched off, 2 took over, 3 gave the director the microphone */

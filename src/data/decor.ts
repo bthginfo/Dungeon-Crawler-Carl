@@ -1,7 +1,8 @@
 import type { LevelBuilder, Room } from '../sim/level'
 import { CELL, C } from '../sim/level'
 type Decor = (b: LevelBuilder, r: Room) => void
-export const PAL: Record<number, { a: string; b: string; c: string; warm: string; fog: string; key: string }> = {
+export interface Pal { a: string; b: string; c: string; warm: string; fog: string; key: string }
+export const PAL: Record<number, Pal> = {
   0: { a: '#ff9a4a', b: '#19c8ff', c: '#ff2a6d', warm: '#ffb872', fog: '#0a1016', key: '#8fb6d8' },
   1: { a: '#ff1f6b', b: '#12d0ff', c: '#ff8a1c', warm: '#ffb060', fog: '#070d14', key: '#7fa8d0' },
   2: { a: '#ff7a1c', b: '#4aa8ff', c: '#ff3a2a', warm: '#ffb45e', fog: '#120c09', key: '#c9a88a' },
@@ -9,12 +10,16 @@ export const PAL: Record<number, { a: string; b: string; c: string; warm: string
   4: { a: '#8fe0ff', b: '#ff2f4a', c: '#ffb84a', warm: '#ffcf90', fog: '#0b131c', key: '#9cc0e4' },
   5: { a: '#ff1f3c', b: '#8a5aff', c: '#dfe8ff', warm: '#ff8a7a', fog: '#08080d', key: '#96a0c8' },
   6: { a: '#ffb454', b: '#3fe0c0', c: '#d8485a', warm: '#ffcf90', fog: '#0e0a07', key: '#b8a98c' },
+  7: { a: '#ff2f7a', b: '#22c8ff', c: '#ffb02e', warm: '#ffc07a', fog: '#0a121b', key: '#86a8d0' },
+  8: { a: '#ff8a2c', b: '#3fd0c8', c: '#ff4a2a', warm: '#ffb050', fog: '#17130f', key: '#d0a070' },
+  9: { a: '#ff9a5a', b: '#8ad0ff', c: '#ff5a8a', warm: '#ffd49a', fog: '#d9a07a', key: '#ffd0a0' },
+  10: { a: '#b06aff', b: '#4affc8', c: '#ff2a55', warm: '#ffd0a0', fog: '#0d0b18', key: '#a8a0e0' },
 }
 const PI = Math.PI
 /** shared set pieces */
 export function common(b: LevelBuilder, r: Room, P: (typeof PAL)[1]) {
   const { rng } = b
-  if (r.kind === 'start') { const N = b.wallSpots(r, 'N'); const w = N[N.length >> 1]; if (w) { b.prop('lift', w.x * CELL, w.z * CELL + .45, 0, { block: 1.1, tall: true }); b.light(w.x * CELL, 2.2, w.z * CELL + 1.4, P.warm, 7, 1.6) } }
+  if (r.kind === 'start') { const N = b.wallSpots(r, 'N'); const w = N[N.length >> 1]; if (w) { b.prop('lift', w.x * CELL, w.z * CELL + .45, 0, { block: 1.1, tall: true }); b.light(w.x * CELL, 2.2, w.z * CELL + 1.4, b.exitAtStart ? '#3dff8e' : P.warm, 7, 1.6); if (b.exitAtStart) { b.L.exit = { x: w.x * CELL, z: w.z * CELL + 2.05, r: 1.5 }; b.poi('exit', w.x * CELL, w.z * CELL + 2.05, 1.6) } } }
   if (r.kind === 'exit' || r.kind === 'boss') {
     const N = b.wallSpots(r, 'N').sort((p, q) => Math.abs(p.x * CELL - r.cx) - Math.abs(q.x * CELL - r.cx)), w = N[0]
     if (w) { const x = w.x * CELL, z = w.z * CELL + .45; b.prop('lift', x, z, 0, { block: 1.1, tall: true }); b.L.exit = { x, z: z + 1.6, r: 1.5 }; b.poi('exit', x, z + 1.6, 1.6); b.light(x, 2.4, z + 1.2, '#3dff8e', 7, 1.4) }
@@ -33,7 +38,7 @@ function wallLine(b: LevelBuilder, r: Room, fn: (x: number, z: number, rot: numb
   b.wallSpots(r, 'N').forEach((w, i) => fn(w.x * CELL, w.z * CELL, 0, 'N', i)); b.wallSpots(r, 'W').forEach((w, i) => fn(w.x * CELL, w.z * CELL, PI / 2, 'W', i))
 }
 const vorabend: Decor = (b, r) => {
-  const { rng } = b, P = PAL[1], roomLayer = rng.pick([0, 1, 1, 2]); common(b, r, P)
+  const { rng } = b, P = b.P, roomLayer = rng.pick([0, 1, 1, 2]); common(b, r, P)
   for (const w of b.L.walls) if (w.room === r.id) w.layer = rng.chance(.18) ? 2 : roomLayer
   // big set piece
   if (r.kind === 'combat' || r.kind === 'elite') {
@@ -109,7 +114,7 @@ function solid(b: LevelBuilder, m: string, x: number, z: number, rot: number, hw
 }
 function fits(b: LevelBuilder, x: number, z: number, rot: number, hw: number, rad: number) { const c = Math.cos(rot), s = Math.sin(rot), n = Math.ceil(hw / .8); for (let i = -n; i <= n; i++) { const d = n ? i / n * hw : 0; if (!b.free(x + c * d, z - s * d, rad)) return false } return true }
 const themed = (set: number, T: Theme): Decor => (b, r) => {
-  const { rng } = b, P = PAL[set], lit = (l: Lit | undefined, x: number, z: number) => { if (l) b.light(x, l[1], z, l[0], l[2], l[3], l[4] && rng.chance(.4) ? { flick: 1 } : {}) }
+  const { rng } = b, P = b.P, lit = (l: Lit | undefined, x: number, z: number) => { if (l) b.light(x, l[1], z, l[0], l[2], l[3], l[4] && rng.chance(.4) ? { flick: 1 } : {}) }
   common(b, r, P); const layer = rng.pick([0, 0, 0, 1]); for (const w of b.L.walls) if (w.room === r.id) w.layer = rng.chance(T.pipes) ? 2 : layer
   if (r.kind === 'boss') { for (const [i, j] of [[.15, .3], [.85, .3], [.15, .8], [.85, .8]]) { const x = (r.x + r.w * i) * CELL, z = (r.z + r.h * j) * CELL; if (b.free(x, z, .9)) { b.prop(T.pillar.m, x, z, 0, { block: T.pillar.block, tall: true }); lit(T.pillar.lit ?? [P.a, 2.4, 7, 1.3], x + .6, z + .8) } } }
   else if (r.kind === 'combat' || r.kind === 'elite') {

@@ -23,6 +23,9 @@ export function loadPack(name: string): Promise<void> {
 }
 export const GENERIC = ['plain', 'fabric', 'leather', 'metal', 'paint', 'hexmesh', 'skin', 'concrete', 'rust', 'wood', 'panel', 'carbon', 'rubber']
 export const SET_LAYERS: Record<number, string[]> = Object.fromEntries([1, 2, 3, 4, 5, 6].map(k => [k, ['floor', 'plate', 'wall', 'conc', 'pipes', 'track'].map(n => `s${k}_${n}`)]))
+const S = (...a: [number, string][]) => a.map(([k, n]) => `s${k}_${n}`)
+SET_LAYERS[7] = S([7, 'floor'], [7, 'plate'], [7, 'wall'], [7, 'conc'], [7, 'pipes'], [7, 'track']); SET_LAYERS[8] = S([8, 'floor'], [7, 'plate'], [8, 'wall'], [8, 'wall'], [8, 'pipes'], [7, 'track'])
+SET_LAYERS[9] = S([9, 'floor'], [9, 'plate'], [7, 'wall'], [7, 'conc'], [7, 'pipes'], [9, 'track']); SET_LAYERS[10] = S([10, 'floor'], [5, 'plate'], [10, 'wall'], [10, 'wall'], [7, 'pipes'], [8, 'floor'])
 export const ENV0 = 16, NLAYERS = 22
 async function img(url: string) { const r = await fetch(url); if (!r.ok) throw new Error(url); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) }
 /** Two texture arrays: (albedo, metal) and (nx, ny, rough, ao). */

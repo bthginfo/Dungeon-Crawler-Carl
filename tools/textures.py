@@ -129,7 +129,7 @@ GEN = [plain, fabric, leather, metal, paint, hexmesh, skin, concrete, rust, wood
 def run(f): f(); return f.__name__
 if __name__ == '__main__':
     try:
-        import textures2; SETS.update(textures2.SETS)
+        import textures2, textures3; SETS.update(textures2.SETS); SETS.update(textures3.SETS)
     except ImportError: pass
-    a = sys.argv[1:]; todo = [f for f in GEN+sum(SETS.values(), []) if not a or f.__name__ in a or f'set{f.__name__[1]}' in a]
+    a = sys.argv[1:]; todo = [f for f in GEN+sum(SETS.values(), []) if not a or f.__name__ in a or f"set{f.__name__[1:].split('_')[0]}" in a]
     with ProcessPoolExecutor(4) as ex: print(list(ex.map(run, todo)))
