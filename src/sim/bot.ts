@@ -8,11 +8,13 @@ import { canLearn, slotFor, talentPoints, type Profile } from './profile'
 import { TALENTS } from '../data/talents'
 import { skillById } from '../data/skills'
 export class Bot {
-  path: Int16Array = new Int16Array(0); dist = new Int32Array(0); goal = ''; reT = 0; wob = 0; dodged = new Set<number>(); stuck = 0; lx = 0; lz = 0; detour = 0; da = 0; idle = 0
+  path: Int16Array = new Int16Array(0); dist = new Int32Array(0); goal = ''; reT = 0; wob = 0; dodged = new Set<number>(); stuck = 0; lx = 0; lz = 0; detour = 0; da = 0; idle = 0; scanT = 0
   constructor(public s: Sim, public skill = .6, public branch = 0) { }
   free = new Uint8Array(0)
   /** cells the body fits into, computed once per level */
-  scan() { const s = this.s, L = s.L, N = L.nw * L.nh, F = this.free = new Uint8Array(N); for (let i = 0; i < N; i++) if (!L.nav[i] && s.clear((i % L.nw + .5) * SUBSIZE, (Math.floor(i / L.nw) + .5) * SUBSIZE, s.P.r * .97)) F[i] = 1 }
+  scan() { const s = this.s, L = s.L, N = L.nw * L.nh, F = this.free = new Uint8Array(N); for (let i = 0; i < N; i++) if (!L.nav[i] && s.clear((i % L.nw + .5) * SUBSIZE, (Math.floor(i / L.nw) + .5) * SUBSIZE, s.P.r * .97)) F[i] = 1
+    // drop pockets nobody can walk into, otherwise a target next to one has no path
+    const W = L.nw, S = new Uint8Array(N), q = [this.snap(L.spawn.x, L.spawn.z)]; S[q[0]] = 1; for (let k = 0; k < q.length; k++) for (const o of [1, -1, W, -W]) { const j = q[k] + o; if (F[j] && !S[j]) { S[j] = 1; q.push(j) } } if (q.length > 200) F.set(S) }
   snap(x: number, z: number) { const W = this.s.L.nw, X = Math.floor(x / SUBSIZE), Z = Math.floor(z / SUBSIZE); let b = Z * W + X, bd = 1e9; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const k = (Z + j) * W + X + i, d = Math.hypot((X + i + .5) * SUBSIZE - x, (Z + j + .5) * SUBSIZE - z); if (this.free[k] && d < bd) { bd = d; b = k } } return b }
   field(tx: number, tz: number) {
     const s = this.s, L = s.L, W = L.nw, N = W * L.nh; if (this.free.length !== N) this.scan(); const F = this.free, D = this.dist.length === N ? this.dist : (this.dist = new Int32Array(N)); D.fill(1e9); const q = new Int32Array(N); let a = 0, b = 0; const st = this.snap(tx, tz); D[st] = 0; q[b++] = st
@@ -45,6 +47,7 @@ export class Bot {
       this.reT = .7; let g: Poi | null = null, bd = 1e9; this.field(P.x, P.z); const dd = (x: number, z: number) => this.dist[this.snap(x, z)]; let gx = 0, gz = 0, kind = ''
       for (const p of s.pois) { if (p.used || p.type === 'exit') continue; let d = dd(p.x, p.z); if (d >= 1e9) for (const o of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) d = Math.min(d, dd(p.x + o[0], p.z + o[1])); if (s.roomSt[p.room] === 0) d += 25; if (d < bd) { bd = d; g = p; gx = p.x; gz = p.z; kind = 'poi' } }
       for (const r of s.L.rooms) if (!s.roomSt[r.id]) { let d = dd(r.cx, r.cz) + (r.kind === 'boss' ? 400 : 0) + (r.kind === 'exit' ? 200 : 0), x = r.cx, z = r.cz; if (d >= 1e9) for (let i = 0; i < 30 && d >= 1e9; i++) { x = (r.x + rng.range(.5, r.w - .5)) * 2; z = (r.z + rng.range(.5, r.h - .5)) * 2; d = dd(x, z) } if (d < bd) { bd = d; g = null; gx = x; gz = z; kind = 'room' } }
+      if (kind !== 'room' && s.L.rooms.some(r => !s.roomSt[r.id]) && s.time - this.scanT > 4) { this.scanT = s.time; this.scan() }
       if (!kind) { const e = s.pois.find(p => p.type === 'exit' && !p.used); if (e) { gx = e.x; gz = e.z; kind = 'exit' } }
       if (!kind) { const m = s.mobs.find(m => s.alive(m)); if (m) { gx = m.x; gz = m.z; kind = 'mob' } } this.goal = kind; const f = [gx, gz]; for (let i = 0; i < 30 && s.solid(f[0], f[1]); i++) { f[0] = gx + rng.range(-2, 2); f[1] = gz + rng.range(-2, 2) } this.field(f[0], f[1]); void g }
     [I.mx, I.mz] = this.dir(P.x, P.z); if (P.use && s.tick % 10 === 0) I.use = true

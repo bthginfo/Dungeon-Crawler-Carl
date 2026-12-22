@@ -15,10 +15,10 @@ export class Overlay {
   begin() { const c = this.c; c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, this.w, this.h) }
   bar(x: number, y: number, z: number, w: number, f: number, col: string, ghost: number, o: { shield?: number; elite?: boolean; label?: string } = {}) {
     const p = this.proj(x, y, z); if (!p) return; const c = this.c, W = w * this.k, H = (o.elite ? 5 : 3.5) * this.k, X = Math.round(p[0] - W / 2), Y = Math.round(p[1]); c.globalAlpha = 1; c.fillStyle = 'rgba(4,8,12,.78)'; c.fillRect(X - 1.5, Y - 1.5, W + 3, H + 3); c.fillStyle = '#fff'; c.globalAlpha = .55; c.fillRect(X, Y, W * ghost, H); c.globalAlpha = 1; c.fillStyle = col; c.fillRect(X, Y, W * f, H)
-    if (o.label) { c.font = `650 ${13 * this.k}px "Hanken Grotesk Variable"`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(4,8,12,.85)'; c.strokeText(o.label, p[0], Y - 6); c.fillStyle = col; c.fillText(o.label, p[0], Y - 6) }
+    if (o.label) { c.font = `650 ${Math.max(12, 13 * this.k)}px "Hanken Grotesk Variable"`; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(4,8,12,.85)'; c.strokeText(o.label, p[0], Y - 6); c.fillStyle = col; c.fillText(o.label, p[0], Y - 6) }
   }
   label(x: number, y: number, z: number, s: string, col: string, o: { size?: number; bg?: boolean; sub?: string } = {}) {
-    const p = this.proj(x, y, z); if (!p) return; const c = this.c, S = (o.size ?? 12) * this.k; c.globalAlpha = 1; c.font = `650 ${S}px "Hanken Grotesk Variable"`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width
+    const p = this.proj(x, y, z); if (!p) return; const c = this.c, S = Math.max(12, (o.size ?? 12) * this.k); c.globalAlpha = 1; c.font = `650 ${S}px "Hanken Grotesk Variable"`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width
     if (o.bg !== false) { c.fillStyle = 'rgba(5,9,14,.74)'; c.fillRect(p[0] - w / 2 - 7, p[1] - S * .82, w + 14, S * 1.64); c.fillStyle = col; c.fillRect(p[0] - w / 2 - 7, p[1] - S * .82, 2.5, S * 1.64) } c.fillStyle = col; c.fillText(s, p[0], p[1] + .5); if (o.sub) { c.font = `500 ${S * .82}px "Hanken Grotesk Variable"`; c.fillStyle = '#c9d4dc'; c.fillText(o.sub, p[0], p[1] + S * 1.6) } c.textBaseline = 'alphabetic'
   }
   /** arrow at the screen edge pointing to an off-screen objective */

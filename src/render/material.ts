@@ -17,7 +17,8 @@ varying vec4 vC; varying vec4 vR; varying vec3 vW; varying vec2 vU; flat varying
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ return vn(p)*.5+vn(p*2.13+7.)*.27+vn(p*4.7+3.)*.15+vn(p*9.6)*.08; }
-vec3 lmc(vec3 p){ return texture2D(tqLM, p.xz*tqLMs.xy).rgb; }
+// alpha holds the share of light that comes from faulty lamps
+vec3 lmc(vec3 p){ vec4 l=texture2D(tqLM, p.xz*tqLMs.xy); float a=h21(vec2(floor(tqTime*13.),3.)), b=h21(vec2(floor(tqTime*9.),11.)); float w=.5+.5*sin(p.x*.21+p.z*.17); float f=mix(a>.28?1.:.25+a,b>.22?1.:.15+b,w); return l.rgb*mix(1.,f,clamp(l.a,0.,1.)*.85); }
 vec3 tqScreen(float id, vec2 uv){
   float i=id-32.; vec2 u=clamp(uv,.012,.988); float gl=step(.985,vn(vec2(floor(tqTime*9.),floor(u.y*14.)+i*7.)))+tqGlitch*step(.6,vn(vec2(floor(tqTime*20.),floor(u.y*22.)))); u.x=clamp(u.x+gl*.07*sin(tqTime*60.),.012,.988);
   vec2 cell=vec2(mod(i,4.),floor(i/4.)); vec2 a=(cell+vec2(u.x,1.-u.y))/vec2(4.,3.); a.y=1.-a.y; vec3 c=texture2D(tqScr,a).rgb;

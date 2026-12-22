@@ -4,6 +4,7 @@ import { ENV0, models } from './assets'
 import { bakeLight } from './lightmap'
 import { G, makeMaterial } from './material'
 import { PAL } from '../data/decor'
+import { Shafts } from './shafts'
 
 class Culled { mesh: THREE.InstancedMesh; m: THREE.Matrix4[] = []; ref: (Prop | null)[] = []; constructor(geo: THREE.BufferGeometry, mat: THREE.Material, n: number, shadow: boolean) { this.mesh = new THREE.InstancedMesh(geo, mat, n); this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.mesh.receiveShadow = true }
   update(x: number, z: number, r: number) { let k = 0; for (let i = 0; i < this.m.length; i++) { const e = this.m[i].elements; if (Math.abs(e[12] - x) < r && Math.abs(e[14] - z) < r && !(this.ref[i] as any)?.gone) this.mesh.setMatrixAt(k++, this.m[i]) } this.mesh.count = k; this.mesh.instanceMatrix.needsUpdate = true; this.mesh.visible = k > 0 } }
@@ -21,6 +22,7 @@ export class LevelView {
     for (const e of L.edges) add('edge', T(e.x * CELL, 0, e.z * CELL, e.r), null, propMat, false)
     for (const p of L.props) { const d = models.get(p.m); if (!d || d.bones) continue; add(p.m, T(p.x, p.y, p.z, p.r, p.s), p, propMat) }
     this.abyss = this.buildAbyss(P); this.group.add(this.abyss)
+    if (q > 0) { const s = new Shafts(L, q, L.set === 4 ? .7 : 1); this.group.add(s.mesh); this.disposables.push(s) }
   }
   buildFloor(mat: THREE.Material) {
     const { L } = this, pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], r: number[] = [], idx: number[] = []

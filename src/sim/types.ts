@@ -3,6 +3,8 @@ import type { EnemyDef, Move } from '../data/enemies'
 import type { Item } from '../data/items'
 import type { Prop } from './level'
 export interface Mob {
+  /** damage is nearly blocked until this time, used while a boss changes phase */
+  guard?: number
   id: number; d: EnemyDef; x: number; z: number; vx: number; vz: number; face: number; r: number; hp: number; max: number; dmg: number; st: 'sleep' | 'spawn' | 'chase' | 'wind' | 'act' | 'rec' | 'stun' | 'fall' | 'dead'; t: number; mv: Move | null; mi: number; cds: number[]; gcd: number; room: number; aff?: string; affT: number; mini?: number
   burn: number; burnD: number; pois: number; poisD: number; bleed: number; bleedD: number; shock: number; chill: number; chillK: number; frz: number; acid: number; dot: number; ax: number; az: number; hitIds: number; phase: number; walk: number; spd: number; ph: number; shield: number; mark: number; tauntT: number; y: number; vy: number; lastHit: number; blind: number; slamT: number; add?: boolean; strafe: number; stk?: number; sx?: number; sz?: number; nof?: number; fl?: number; jam?: number
 }
