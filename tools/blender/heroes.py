@@ -26,13 +26,18 @@ def legs(m, j, pant, boot, w=1., wr=.075, bone_only=False):
     for i in range(3): m.box((x*1.02, -.062+.034*i, .108+.017*i), (.108*w, .02, .012), NYLON, 'footL', bevel=.004, rot=(.45, 0, 0), mirror=True)
     for z in (f[2]+.15, f[2]+.235): m.torus((x, .012, z), .064*w, .009, NYLON, 'shinL', sides=18, tsides=6, scale=(1, 1.12, 1.5), mirror=True); m.box((x+.066*w, .0, z), (.014, .03, .026), STEEL, 'shinL', bevel=.004, mirror=True)
 
-def arms(m, j, sleeve, glove, w=1., wr=.07, forearm=None):
+def arms(m, j, sleeve, glove, w=1., wr=.07, forearm=None, fist=True):
     a, f, h = j['armL'], j['foreL'], j['handL']; x = a[0]
     m.tube([(x-.105, .008, a[2]+.052), (x-.05, .005, a[2]+.04), (x-.006, 0, a[2]+.008), (x+.008, 0, a[2]-.095), (x+.007, .006, f[2]+.03), (x+.005, .002, f[2]-.07), (x+.002, -.004, h[2]+.04)],
            [(.034*w, .056*w), (.05*w, .064*w), (.056*w, .064*w), (.049*w, .057*w), (.041*w, .047*w), (.043*w, .049*w), (.033*w, .037*w)], sleeve, sides=18, smooth=5, wr=wr*.45, bones=[('armL', 0), ('foreL', .56)], mirror=True)
     m.blob([((x, -.004, h[2]-.012), (.031, .037, .042)), ((x-.003, -.012, h[2]-.055), (.027, .042, .034))], glove, 'handL', voxel=.0095, smooth=3, ratio=.45, mirror=True)
-    for i in range(4): m.tube([(x+.02, -.04+.022*i, h[2]-.045), (x+.024, -.042+.022*i, h[2]-.074), (x-.008, -.042+.022*i, h[2]-.086), (x-.026, -.04+.022*i, h[2]-.062)], [.0105, .011, .0105, .009], glove, 'handL', sides=7, smooth=1, mirror=True); m.box((x+.031, -.04+.022*i, h[2]-.055), (.008, .016, .022), CARB, 'handL', bevel=.003, mirror=True)
-    m.tube([(x-.016, -.034, h[2]-.02), (x-.026, -.056, h[2]-.042), (x-.01, -.06, h[2]-.066)], [.0115, .0115, .01], glove, 'handL', sides=7, smooth=1, mirror=True)
+    if fist:
+        for i in range(4): m.tube([(x+.02, -.04+.022*i, h[2]-.045), (x+.024, -.042+.022*i, h[2]-.074), (x-.008, -.042+.022*i, h[2]-.086), (x-.026, -.04+.022*i, h[2]-.062)], [.0105, .011, .0105, .009], glove, 'handL', sides=7, smooth=1, mirror=True); m.box((x+.031, -.04+.022*i, h[2]-.055), (.008, .016, .022), CARB, 'handL', bevel=.003, mirror=True)
+        m.tube([(x-.016, -.034, h[2]-.02), (x-.026, -.056, h[2]-.042), (x-.01, -.06, h[2]-.066)], [.0115, .0115, .01], glove, 'handL', sides=7, smooth=1, mirror=True)
+    else: # relaxed bare hand with nails
+        q = w*.92; m.blob([((x-.001, -.008, h[2]-.055), (.02*q, .042*q, .05))], glove, 'handL', voxel=.0085, smooth=3, ratio=.5, mirror=True)
+        for i, l in enumerate((.92, 1.04, 1., .8)): y = -.036*q+.0235*q*i; m.tube([(x+.002, y, h[2]-.085), (x+.004, y*1.08, h[2]-.085-.034*l*q), (x-.004, y*1.1, h[2]-.085-.062*l*q), (x-.018, y*1.08, h[2]-.085-.082*l*q)], [.0112*q, .0108*q, .0098*q, .007*q], glove, 'handL', sides=8, smooth=2, mirror=True)
+        m.tube([(x-.006, -.03*q, h[2]-.03), (x-.016, -.055*q, h[2]-.056), (x-.022, -.06*q, h[2]-.088)], [.0135*q, .0125*q, .0085*q], glove, 'handL', sides=8, smooth=2, mirror=True)
     m.torus((x+.001, -.003, h[2]+.045), .043*w, .009, NYLON, 'foreL', sides=16, tsides=6, scale=(1, 1.08, 1.6), mirror=True)
 
 def torso(m, j, mat, w=1., d=1., wr=.05, neck=True, waist=1.):

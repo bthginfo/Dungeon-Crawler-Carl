@@ -55,5 +55,5 @@ export class Physics {
       d.a.root.updateMatrixWorld(); for (const [bone, b] of d.b) { const t = b.translation(), q = b.rotation(); const P = bone.parent!; P.updateWorldMatrix(true, false); M.copy(P.matrixWorld).invert(); V.set(t.x, t.y, t.z).applyMatrix4(M); bone.position.copy(V); P.getWorldQuaternion(Q).invert(); bone.quaternion.copy(Q.multiply(Q2.set(q.x, q.y, q.z, q.w))); bone.updateMatrixWorld(true) } }
     let i = 0; for (let k = this.chunks.length - 1; k >= 0; k--) { const c = this.chunks[k]; c.t += dt; const t = c.b.translation(); if (c.t > c.life || t.y < -12) { this.drop(c); this.chunks.splice(k, 1); continue } const q = c.b.rotation(), s = Math.min(1, (c.life - c.t) * 2); M.compose(V.set(t.x, t.y, t.z), Q.set(q.x, q.y, q.z, q.w), V2.copy(c.s).multiplyScalar(s)); this.mesh.setMatrixAt(i, M); this.mesh.setColorAt(i, c.col); i++ } this.mesh.count = i; this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true
   }
-  dispose() { for (const d of [...this.dolls]) this.kill(d); this.mesh.removeFromParent(); this.mesh.dispose(); this.w.free() }
+  dispose() { for (const d of [...this.dolls]) this.kill(d); this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.dispose(); this.w.free() }
 }

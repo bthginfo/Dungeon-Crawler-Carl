@@ -1,7 +1,7 @@
 import type { Cls } from '../data/skills'
 import { SKILLS } from '../data/skills'
 import { talentById, TALENTS } from '../data/talents'
-import { itemMods, itemPower, rollItem, seedIds, SETS, SLOTS, type Item, type Slot } from '../data/items'
+import { baseById, itemMods, itemPower, rollItem, seedIds, SETS, SLOTS, W, type Item, type Slot } from '../data/items'
 import { Rng } from './rng'
 export interface QuestState { id: string; n: number[]; done?: boolean; claimed?: boolean }
 export interface Profile {
@@ -28,7 +28,7 @@ export function calcStats(p: Profile, extra: Iterable<[string, number]> = []): S
 export const armorCut = (a: number, lvl: number) => a / (a + 90 + 26 * lvl)
 export const power = (p: Profile) => { let n = 0; for (const s of SLOTS) { const i = p.equip[s.id]; if (i) n += itemPower(i) } return Math.round(n / 8 + p.lvl * 6) }
 export const talentPoints = (p: Profile) => Math.max(0, p.lvl - 1) + (p.flags.tp ?? 0) - Object.values(p.talents).reduce((a, b) => a + b, 0)
-export function canLearn(p: Profile, id: string) { const t = talentById[id]; if (!t || talentPoints(p) < 1 || (p.talents[id] ?? 0) >= t.max) return false; const spent = TALENTS[p.cls].filter(x => x.b === t.b).reduce((a, x) => a + (p.talents[x.id] ?? 0), 0); return spent >= t.row * 3 }
+export function canLearn(p: Profile, id: string) { const t = talentById[id]; if (!t || talentPoints(p) < 1 || (p.talents[id] ?? 0) >= t.max || capTaken(p, id)) return false; const spent = TALENTS[p.cls].filter(x => x.b === t.b).reduce((a, x) => a + (p.talents[x.id] ?? 0), 0); return spent >= t.row * 3 }
 export const branchSpent = (p: Profile, b: number) => TALENTS[p.cls].filter(x => x.b === b).reduce((a, x) => a + (p.talents[x.id] ?? 0), 0)
 export const knownSkills = (p: Profile) => SKILLS.filter(s => s.cls === p.cls && s.lvl <= p.lvl)
 export const ultOf = (c: Cls) => SKILLS.find(s => s.cls === c && s.ult)!
@@ -40,3 +40,25 @@ export function gainXp(p: Profile, n: number) { let up = 0; if (p.lvl >= MAXLVL)
 export const BAG = 48
 export function restore(raw: any): Profile { const p = raw as Profile; if (!p || p.v !== 1 || !BASE[p.cls]) throw new Error('Spielstand unlesbar'); const f = newProfile(p.cls, p.name); const o = { ...f, ...p, st: { ...f.st, ...p.st } }; o.equip = p.equip; let m = 0; for (const i of [...o.bag, ...o.shop, ...Object.values(o.equip)]) m = Math.max(m, i!.id); seedIds(m + 1); return o }
 export const slotFor = (p: Profile, it: Item, kind: string): Slot => kind === 'chip' ? (!p.equip.chip1 ? 'chip1' : !p.equip.chip2 ? 'chip2' : itemPower(p.equip.chip1) <= itemPower(p.equip.chip2) ? 'chip1' : 'chip2') : kind as Slot
+
+type Gear = Profile['equip']
+/** worth of a whole outfit: element bonuses count only as far as the bound skills use them, sets count from two pieces on */
+export function gearScore(p: Profile, eq: Gear) {
+  const sk = SKILLS.filter(s => s.cls === p.cls && (s.ult || p.slots.includes(s.id))), rel = (k: string) => .15 + .85 * Math.min(1, sk.filter(s => s.elem === k).length / 2), sets: Record<string, Set<string>> = {}; let n = 0
+  for (const sl of SLOTS) { const it = eq[sl.id]; if (!it) continue; n += itemPower(it); for (const [k, v] of itemMods(it)) if (k === 'fire' || k === 'shock' || k === 'frost' || k === 'acid' || k === 'sound') n -= W[k] * v * (1 - rel(k)); if (it.set) (sets[it.set] ??= new Set()).add(it.base) }
+  let m = 1; for (const k in sets) m += sets[k].size >= 4 ? .24 : sets[k].size >= 2 ? .07 : 0
+  return n * m
+}
+/** best outfit from what is worn and what is in the bag; null when nothing beats the current one */
+export function bestGear(p: Profile): Gear | null {
+  let eq: Gear = { ...p.equip }, bag = p.bag.filter(i => { const b = baseById[i.base]; return !b.cls || b.cls === p.cls }), sc = gearScore(p, eq), any = false
+  for (let k = 0; k < 24; k++) {
+    let up: { e: Gear; it: Item; old?: Item } | null = null, hi = sc * 1.004 + .5
+    for (const it of bag) { const kind = baseById[it.base].slot; for (const sl of SLOTS) if (sl.kind === kind) { const e = { ...eq, [sl.id]: it }, v = gearScore(p, e); if (v > hi) { hi = v; up = { e, it, old: eq[sl.id] } } } }
+    if (!up) break; any = true; eq = up.e; sc = hi; bag = bag.filter(i => i !== up!.it); if (up.old) bag.push(up.old)
+  }
+  return any ? eq : null
+}
+/** each branch ends in a big talent; only one of the three can be learned */
+export const capTaken = (p: Profile, id: string) => !!talentById[id]?.big && TALENTS[p.cls].some(t => t.big && t.id !== id && p.talents[t.id])
+export const canLearnAny = (p: Profile) => TALENTS[p.cls].some(t => canLearn(p, t.id))

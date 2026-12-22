@@ -1,11 +1,13 @@
 import * as THREE from 'three'
 export interface ModelDef { name: string; geo: THREE.BufferGeometry; bones?: [string, number, [number, number, number]][]; sock?: Record<string, [number, [number, number, number]]>; lo: number[]; hi: number[] }
 export const models = new Map<string, ModelDef>(); const packs = new Map<string, Promise<void>>()
-const BASE = '/assets/'
+declare const __ASSETS__: string
+/** content hash of all packs, so new code never meets old models from a cache */
+const BASE = '/assets/', VER = '?v=' + __ASSETS__
 async function gunzip(r: Response) { const b = await r.arrayBuffer(); const u = new Uint8Array(b); if (u[0] !== 0x1f) return b; return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() }
 export function loadPack(name: string): Promise<void> {
   if (!packs.has(name)) packs.set(name, (async () => {
-    const res = await fetch(`${BASE}${name}.tq`); if (!res.ok) throw new Error(`Paket ${name}: ${res.status}`)
+    const res = await fetch(`${BASE}${name}.tq${VER}`); if (!res.ok) throw new Error(`Paket ${name}: ${res.status}`)
     const buf = await gunzip(res), n = new DataView(buf).getUint32(0, true), hd = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o = 4 + n
     for (const k in hd) {
       const h = hd[k], nv = h.nv, q = new Int16Array(buf, o + h.p, nv * 4), P = new Float32Array(nv * 3)
@@ -32,7 +34,7 @@ export class MaterialLibrary {
   }
   async put(i: number, name: string) {
     if (this.loaded[i] === name) return; const N = this.size
-    const [a, b] = await Promise.all([img(`${BASE}mat/${name}_c.webp`), img(`${BASE}mat/${name}_s.webp`)])
+    const [a, b] = await Promise.all([img(`${BASE}mat/${name}_c.webp${VER}`), img(`${BASE}mat/${name}_s.webp${VER}`)])
     const cv = new OffscreenCanvas(N * 2, N * 3), g = cv.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'
     g.drawImage(b, 0, 0, N * 2, N * 3); const S = g.getImageData(0, 0, N * 2, N * 3).data; g.drawImage(a, 0, 0, N, N); const A = g.getImageData(0, 0, N, N).data
     const C = this.c.image.data as Uint8Array, D = this.s.image.data as Uint8Array, W = N * 2, off = i * N * N * 4

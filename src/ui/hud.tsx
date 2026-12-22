@@ -4,7 +4,7 @@ import { RARITY } from '../data/items'
 import { CLASSES, ELEM, skillById } from '../data/skills'
 import { NPC } from '../data/quests'
 import { enemyById } from '../data/enemies'
-import { ultOf, talentPoints } from '../sim/profile'
+import { canLearnAny, ultOf, talentPoints } from '../sim/profile'
 import { QTIER } from '../sim/game'
 import { fmt } from '../render/overlay'
 import { Ic } from './icons'
@@ -32,7 +32,7 @@ export function Hud() {
         <div class={'sq' + (h.pots ? '' : ' no')} style={{ '--c': '#ff5a78' }}><Ic n="pot" /><em>{h.pots}</em><kbd>{pad ? 'LB' : 'Q'}</kbd></div><div class="gap" />
         {[0, 1, 2, 3].map(i => <Slot i={i} key={i} />)}
         {h.ult >= 0 && <div class={'sq u' + (h.ult >= 100 ? ' rdy' : ' no')} style={{ '--c': CLASSES[p.cls].col }}><div class="fill" style={{ height: h.ult + '%' }} /><Ic n={u.id} /><kbd>{pad ? 'LT' : 'R'}</kbd></div>}
-        <div class="gap" /><div class={'sq' + (h.dodge ? '' : ' no')}><Ic n="dodge" /><div class="dg">{Array.from({ length: h.maxDodge }, (_, i) => <i class={i < h.dodge ? 'o' : ''} />)}</div></div>
+        <div class="gap" /><div class={'sq' + (h.dodge ? '' : ' no')}><Ic n="dodge" /><kbd>{device.value === 'pad' ? 'A' : 'Leer'}</kbd><div class="dg">{Array.from({ length: h.maxDodge }, (_, i) => <i class={i < h.dodge ? 'o' : ''} />)}</div></div>
       </div>}
       <div class="xp"><i style={{ transform: `scaleX(${h.xp})` }} /></div>
     </div>
@@ -43,7 +43,7 @@ export function Hud() {
     {settings.value.fps && <div class="fps num">{fps.value} Bilder pro Sekunde, Auflösung {Math.round(game.st.scale * 100)} %</div>}
   </div>
 }
-function Buttons() { rev.value; const h = hud.value!, p = profile.value!, tp = talentPoints(p), nw = p.bag.filter(i => i.fresh).length; const B = (n: string, a: string, t: string, c = 0) => <button class="tb" title={t} aria-label={t} onClick={() => game.act(a)}><Ic n={n} />{c > 0 && <i>{c}</i>}</button>; return <div class="top"><span class="cash num"><Ic n="gold" s={17} />{fmt(h.gold)}</span>{B('bag', 'inv', 'Tasche (I)', nw)}{B('tree', 'talents', 'Talente (T)', tp)}{B('pause', 'pause', 'Pause (Esc)')}</div> }
+function Buttons() { rev.value; const h = hud.value!, p = profile.value!, tp = canLearnAny(p) ? talentPoints(p) : 0, nw = p.bag.filter(i => i.fresh).length; const B = (n: string, a: string, t: string, c = 0) => <button class="tb" title={t} aria-label={t} onClick={() => game.act(a)}><Ic n={n} />{c > 0 && <i>{c}</i>}</button>; return <div class="top"><span class="cash num"><Ic n="gold" s={17} />{fmt(h.gold)}</span>{B('bag', 'inv', 'Tasche (I)', nw)}{B('tree', 'talents', 'Talente (T)', tp)}{B('pause', 'pause', 'Pause (Esc)')}</div> }
 // ---------- touch
 const POS: [number, number][] = [[101, 18], [78, 78], [169, 18], [154, 85]]
 function Touch() {

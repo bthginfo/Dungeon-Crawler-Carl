@@ -9,16 +9,16 @@ const HARD: Partial<Record<Skill['kind'], string>> = { nova: 'Der Boden glüht d
 const LONG: Partial<Record<Skill['kind'], string>> = { nova: 'Eine halbe Sekunde später folgt ein Nachhall mit halber Kraft.', proj: 'Zwei Geschosse mehr, danach folgt eine zweite, schwächere Salve.', zone: '25 % länger. Die Fläche kriecht auf Gegner zu.', turret: '25 % länger. Folgt dir durch den Raum.', buff: '50 % längere Wirkung.', pull: 'Zieht aus allen Richtungen.', beam: 'Eine halbe Sekunde später folgt ein zweiter Strahl mit halber Kraft.', chain: 'Zwei Ziele mehr, danach folgt eine zweite, schwächere Entladung.', meteor: 'Zwei kleinere Einschläge wandern in Zielrichtung weiter.', decoy: '30 % länger und größer.', rewind: '30 % größer. Heilt den ganzen Schaden der letzten drei Sekunden.', dash: '30 % weiter. Zieht eine brennende Spur.', blink: 'Zwei Ziele mehr.', spin: '40 % länger. Du läufst dabei in vollem Tempo.' }
 const doses = (s: Skill) => !s.ult && !s.cast
 export function cutText(s: Skill, v: number): string {
-  if (s.ult) return v === 1 ? (s.dmg ? '15 % mehr Schaden, größerer Rückstoß.' : '15 % längere Wirkung.') : v === 2 ? (s.dmg ? '30 % mehr Schaden.' : '30 % längere Wirkung.') : s.dur ? '40 % längere Wirkung.' : '30 % größere Fläche.'
+  if (s.ult) return v === 1 ? 'Das Finale lädt sich 25 % schneller auf.' : v === 2 ? (s.dmg ? '30 % mehr Schaden.' : '20 % mehr Schaden, solange die Wirkung anhält.') : s.dur ? '40 % längere Wirkung.' : '30 % größere Fläche.'
   if (v === 1) return doses(s) ? 'Zwei Ladungen, 10 % weniger Kosten.' : 'Wirkt sofort. 25 % kürzere Abklingzeit, 10 % weniger Kosten.'
-  return v === 2 ? `${s.dmg ? '15 % mehr Schaden.' : '20 % stärkere Wirkung.'} ${HARD[s.kind] ?? ''}` : LONG[s.kind] ?? ''
+  return v === 2 ? `${s.kind === 'buff' ? '20 % stärkere Wirkung.' : '15 % mehr Schaden.'} ${HARD[s.kind] ?? ''}` : LONG[s.kind] ?? ''
 }
 export function cut(s: Skill, v = 0): Skill {
   if (!v) return s; const o: Skill = { ...s }
-  if (s.ult) { if (v === 1) { if (s.dmg) { o.dmg *= 1.15; if (s.knock) o.knock = s.knock * 1.3 } else o.dur = (s.dur ?? 1) * 1.15 } else if (v === 2) { if (s.dmg) o.dmg *= 1.3; else o.dur = (s.dur ?? 1) * 1.3 } else if (s.dur) o.dur = s.dur * 1.4; else o.r = s.r! * 1.3; return o }
+  if (s.ult) { o.v = v; if (v === 1) return o; if (v === 2) { if (s.dmg) o.dmg *= 1.3 } else if (s.dur) o.dur = s.dur * 1.4; else o.r = s.r! * 1.3; return o }
   o.v = v
   if (v === 1) { o.cost = Math.round(s.cost * .9); if (!doses(s)) { o.cd *= .75; o.cast = 0 } }
-  else if (v === 2) { if (s.dmg) o.dmg *= 1.15; else { if (s.shield) o.shield = s.shield * 1.2; if (s.mods) o.mods = Object.fromEntries(Object.entries(s.mods).map(([k, n]) => [k, n * 1.2])) } if (s.kind === 'proj') o.pierce = (s.pierce ?? 0) + 3 }
+  else if (v === 2) { if (s.dmg) o.dmg *= s.kind === 'buff' ? 1.2 : 1.15; if (s.kind === 'buff') { if (s.shield) o.shield = s.shield * 1.2; if (s.mods) o.mods = Object.fromEntries(Object.entries(s.mods).map(([k, n]) => [k, n * 1.2])) } if (s.kind === 'proj') o.pierce = (s.pierce ?? 0) + 3 }
   else switch (s.kind) {
     case 'proj': case 'chain': case 'blink': o.n = (s.n ?? 1) + 2; break
     case 'zone': case 'turret': o.dur = s.dur! * 1.25; break

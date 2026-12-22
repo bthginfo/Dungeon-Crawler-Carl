@@ -16,6 +16,12 @@ export class Actor {
     for (const k in this.bones) if (/^(tail|scarf|coat)/.test(k)) this.sway[k] = { v: new THREE.Vector2(), p: new THREE.Vector2() }
   }
   attach(sock: string, model: string, rot: [number, number, number] = [0, 0, 0], scale = 1) { const d = models.get(model); if (!d || !this.sock[sock]) return null; const m = new THREE.Mesh(d.geo, this.mat); m.castShadow = true; m.rotation.set(...rot); m.scale.setScalar(scale); this.sock[sock].clear(); this.sock[sock].add(m); return m }
+  ghost: THREE.SkinnedMesh | null = null
+  /** flat silhouette where something stands in front; drawn after the world and before the figure itself */
+  xray(col: string) {
+    const m = new THREE.MeshBasicMaterial({ color: col, opacity: .42, depthWrite: false, depthFunc: THREE.GreaterDepth, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, fog: false })
+    const g = this.ghost = new THREE.SkinnedMesh(this.mesh.geometry, m); g.bind(this.mesh.skeleton, this.mesh.bindMatrix); g.frustumCulled = false; g.renderOrder = 1; g.layers.set(1); this.mesh.renderOrder = 2; this.root.add(g)
+  }
   /** blend towards pose with rate k (0..1) */
   pose(p: Pose, k: number, y = 0, x = 0) {
     for (const n in this.bones) { if (this.sway[n]) continue; const r = p[n]; E.set(r ? r[0] : 0, r ? r[1] : 0, r ? r[2] : 0, 'YXZ'); this.cur[n].slerp(Q.setFromEuler(E), k); this.bones[n].quaternion.copy(this.cur[n]) }
@@ -28,5 +34,5 @@ export class Actor {
     for (const n in this.sway) { const w = this.sway[n], tail = n.startsWith('tail'), stiff = tail ? 60 : 85; const tx = THREE.MathUtils.clamp(fwd * (n === 'coatB' ? .13 : tail ? .07 : .1), -.35, 1.15) + Math.sin(t * 9 + n.length) * .05 * Math.min(1, Math.abs(fwd) / 4) + Math.sin(t * 1.4 + n.length) * .015, tz = THREE.MathUtils.clamp(-side * .06 - dy * .035, -.6, .6) + (n === 'coatL' ? .03 + Math.abs(fwd) * .015 : n === 'coatR' ? -.03 - Math.abs(fwd) * .015 : 0)
       w.v.x += ((tx - w.p.x) * stiff - w.v.x * 8) * dt; w.v.y += ((tz - w.p.y) * stiff - w.v.y * 8) * dt; w.p.addScaledVector(w.v, dt); if (!isFinite(w.p.x + w.p.y)) { w.p.set(0, 0); w.v.set(0, 0) } E.set(w.p.x, 0, w.p.y); this.bones[n].quaternion.setFromEuler(E) }
   }
-  dispose() { this.root.removeFromParent(); this.mat.dispose(); this.mesh.skeleton.dispose() }
+  dispose() { (this.ghost?.material as THREE.Material | undefined)?.dispose(); this.root.removeFromParent(); this.mat.dispose(); this.mesh.skeleton.dispose() }
 }
