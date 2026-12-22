@@ -4,14 +4,14 @@ import type { MaterialLibrary } from './assets'
 export const G = {
   tqAlb: { value: null as any }, tqSurf: { value: null as any }, tqScr: { value: null as any }, tqLM: { value: null as any }, tqLD: { value: null as any }, tqLMs: { value: new THREE.Vector4(1, 1, 0, 0) },
   tqTime: { value: 0 }, tqWet: { value: .6 }, tqHaze: { value: new THREE.Color(1, 1, 1) }, tqHazeK: { value: .1 }, tqFogC: { value: new THREE.Color(0x070d14) }, tqPl: { value: new THREE.Vector3() }, tqCam: { value: new THREE.Vector3() },
-  tqRefl: { value: null as any }, tqReflOn: { value: 0 }, tqRes: { value: new THREE.Vector2(1, 1) }, tqAmb: { value: new THREE.Color(.02, .03, .04) }, tqGlitch: { value: 0 }, tqClip: { value: 0 }, tqCut: { value: 1 },
+  tqRefl: { value: null as any }, tqReflOn: { value: 0 }, tqRes: { value: new THREE.Vector2(1, 1) }, tqAmb: { value: new THREE.Color(.02, .03, .04) }, tqGlitch: { value: 0 }, tqClip: { value: 0 }, tqCut: { value: 1 }, tqCutR: { value: 2.5 }, tqFar: { value: new THREE.Vector2(11, 27) },
 }
 export function bindLibrary(l: MaterialLibrary, scr: THREE.Texture) { G.tqAlb.value = l.c; G.tqSurf.value = l.s; G.tqScr.value = scr }
 export interface TqOpts { floor?: boolean; wall?: boolean; creature?: boolean; quality: number; ghost?: boolean }
 export interface TqMat extends THREE.MeshStandardMaterial { own: { flash: { value: THREE.Color }; rim: { value: THREE.Color }; dis: { value: number }; tint: { value: THREE.Color } } }
 const COMMON = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler2DArray tqAlb, tqSurf; uniform sampler2D tqScr, tqLM, tqLD, tqRefl; uniform vec4 tqLMs; uniform float tqTime, tqWet, tqHazeK, tqReflOn, tqGlitch; uniform vec3 tqHaze, tqFogC, tqPl, tqCam, tqAmb; uniform vec2 tqRes; uniform float tqClip, tqCut;
+uniform sampler2DArray tqAlb, tqSurf; uniform sampler2D tqScr, tqLM, tqLD, tqRefl; uniform vec4 tqLMs; uniform float tqTime, tqWet, tqHazeK, tqReflOn, tqGlitch; uniform vec3 tqHaze, tqFogC, tqPl, tqCam, tqAmb; uniform vec2 tqRes; uniform float tqClip, tqCut, tqCutR; uniform vec2 tqFar;
 uniform vec3 oFlash, oRim, oTint; uniform float oDis;
 varying vec4 vC; varying vec4 vR; varying vec3 vW; varying vec2 vU; flat varying float vL;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -37,7 +37,7 @@ export function makeMaterial(o: TqOpts): TqMat {
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON)
     f = f.replace('#include <map_fragment>', /* glsl */`
       if(tqClip>.5&&vW.y<.01) discard;
-      ${o.wall ? `if(tqClip<.5&&tqCut>.5){ vec3 cd=tqPl+vec3(0.,1.,0.)-tqCam; float cl=length(cd); cd/=cl; float t=dot(vW-tqCam,cd); float d=length(vW-tqCam-cd*t); float k=smoothstep(2.5,2.12,d+.18*sin(atan(vW.x-tqPl.x,vW.y)*3.))*smoothstep(-.3,-.9,t-cl)*smoothstep(.28,.42,vW.y); if(k>.02 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k*1.02) discard; }` : ''}
+      ${o.wall ? `if(tqClip<.5&&tqCut>.5){ vec3 cd=tqPl+vec3(0.,1.,0.)-tqCam; float cl=length(cd); cd/=cl; float t=dot(vW-tqCam,cd); float d=length(vW-tqCam-cd*t); float k=smoothstep(tqCutR,tqCutR*.85,d+.18*sin(atan(vW.x-tqPl.x,vW.y)*3.))*smoothstep(-.3,-.9,t-cl)*smoothstep(.28,.42,vW.y); if(k>.02 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k*1.02) discard; }` : ''}
       bool scr=vL>31.5; float lay=min(vL,31.); vec4 tA=texture(tqAlb,vec3(vU,scr?0.:lay)), tS=texture(tqSurf,vec3(vU,scr?0.:lay));
       vec3 vcl=pow(vC.rgb,vec3(2.2)); float env=step(15.5,lay); vec3 alb=scr?vec3(.01):mix(vcl*tA.rgb*4.4,tA.rgb*vcl,env);
       float mac=fb(vW.xz*.45+vW.y*.3); alb*=mix(1.,.55+.8*mac,.55*env+.25);
@@ -74,7 +74,7 @@ export function makeMaterial(o: TqOpts): TqMat {
       #include <opaque_fragment>`)
     f = f.replace('#include <fog_fragment>', /* glsl */`{ vec3 rd=normalize(tqCam-vW); vec3 sc=vec3(0.);
       ${o.quality > 1 ? `for(int i=0;i<5;i++){ float t=.5+float(i)*.95; vec3 p=vW+rd*t; float n=.55+.9*vn(p.xz*.55+vec2(tqTime*.12,p.y*.7)); sc+=lmc(p)*exp(-max(p.y,0.)*.42)*n; } sc*=.2;` : `vec3 p=vW+rd*1.6; sc=lmc(p)*.62;`}
-      float dp=length(vW.xz-tqPl.xz); float fg=smoothstep(11.,27.,dp)*.92; float dn=smoothstep(0.,-16.,vW.y); gl_FragColor.rgb=mix(gl_FragColor.rgb,tqFogC,max(fg*.8,dn)); if(tqClip>.5) gl_FragColor.rgb=min(max(gl_FragColor.rgb,vec3(0.)),vec3(24.)); gl_FragColor.rgb+=sc*tqHazeK*tqHaze*(1.+.8*fg); uvec3 bt=floatBitsToUint(gl_FragColor.rgb)&uvec3(0x7f800000u); if(any(equal(bt,uvec3(0x7f800000u)))) gl_FragColor=vec4(0.,0.,0.,1.); gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,80.); }`)
+      float dp=length(vW.xz-tqPl.xz); float fg=smoothstep(tqFar.x,tqFar.y,dp)*.92; float dn=smoothstep(0.,-16.,vW.y); gl_FragColor.rgb=mix(gl_FragColor.rgb,tqFogC,max(fg*.8,dn)); if(tqClip>.5) gl_FragColor.rgb=min(max(gl_FragColor.rgb,vec3(0.)),vec3(24.)); gl_FragColor.rgb+=sc*tqHazeK*tqHaze*(1.+.8*fg); uvec3 bt=floatBitsToUint(gl_FragColor.rgb)&uvec3(0x7f800000u); if(any(equal(bt,uvec3(0x7f800000u)))) gl_FragColor=vec4(0.,0.,0.,1.); gl_FragColor.rgb=clamp(gl_FragColor.rgb,0.,80.); }`)
     s.fragmentShader = f
   }
   m.customProgramCacheKey = () => `tq2${o.floor ? 'f' : ''}${o.wall ? 'w' : ''}${o.creature ? 'c' : ''}${o.ghost ? 'g' : ''}${o.quality}`

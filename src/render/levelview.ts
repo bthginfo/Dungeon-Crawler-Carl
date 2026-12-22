@@ -12,11 +12,12 @@ export class LevelView {
   group = new THREE.Group(); inst = new Map<string, Culled>(); light: ReturnType<typeof bakeLight>; floor!: THREE.Mesh; last = new THREE.Vector2(1e9, 0); disposables: { dispose(): void }[] = []; abyss: THREE.Object3D
   special = new Map<Prop, THREE.Object3D>()
   constructor(public L: Level, public q: number) {
-    const P = PAL[L.set] ?? PAL[1]; this.light = bakeLight(L, q > 1 ? 768 : 512)
-    G.tqLM.value = this.light.lm; G.tqLD.value = this.light.ld; G.tqLMs.value.set(this.light.scale, this.light.scale, 0, 0); G.tqFogC.value.set(P.fog).convertSRGBToLinear().multiplyScalar(.6)
+    const P = L.pal; this.light = bakeLight(L, q > 1 ? 768 : 512)
+    G.tqLM.value = this.light.lm; G.tqLD.value = this.light.ld; G.tqLMs.value.set(this.light.sx, this.light.sz, 0, 0); G.tqFogC.value.set(P.fog).convertSRGBToLinear().multiplyScalar(.6)
     const wallMat = makeMaterial({ wall: true, quality: q }), propMat = makeMaterial({ wall: true, quality: q }), floorMat = makeMaterial({ floor: true, quality: q }); this.disposables.push(wallMat, propMat, floorMat, this.light.lm, this.light.ld)
-    this.buildFloor(floorMat); this.buildWalls(wallMat)
-    const add = (m: string, mat: THREE.Matrix4, p: Prop | null, material: THREE.Material, shadow = true) => { const d = models.get(m); if (!d) return; let c = this.inst.get(m); if (!c) { c = new Culled(d.geo, material, L.props.length + L.walls.length + L.edges.length + 8, shadow); this.inst.set(m, c); this.group.add(c.mesh) } c.m.push(mat); c.ref.push(p) }
+    this.buildFloor(floorMat); this.buildWalls(wallMat); if (L.blds.length) this.buildHouses(wallMat)
+    const cnt = new Map<string, number>(); for (const p of L.props) cnt.set(p.m, (cnt.get(p.m) ?? 0) + 1); cnt.set('wall_back', L.walls.length); cnt.set('edge', L.edges.length)
+    const add = (m: string, mat: THREE.Matrix4, p: Prop | null, material: THREE.Material, shadow = true) => { const d = models.get(m); if (!d) return; let c = this.inst.get(m); if (!c) { c = new Culled(d.geo, material, (cnt.get(m) ?? 0) + 4, shadow); this.inst.set(m, c); this.group.add(c.mesh) } c.m.push(mat); c.ref.push(p) }
     const T = (x: number, y: number, z: number, r: number, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r), new THREE.Vector3(s, s, s))
     for (const w of L.walls) add('wall_back', T(w.x * CELL, 0, w.z * CELL, w.side === 'N' ? 0 : Math.PI / 2), null, wallMat)
     for (const e of L.edges) add('edge', T(e.x * CELL, 0, e.z * CELL, e.r), null, propMat, false)
@@ -26,21 +27,34 @@ export class LevelView {
   }
   buildFloor(mat: THREE.Material) {
     const { L } = this, pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], r: number[] = [], idx: number[] = []
-    const layer = (c: number) => ENV0 + (c === C.Floor ? 0 : c === C.Alt ? 1 : c === C.Track ? 5 : 1)
-    const solidN = (x: number, z: number) => !L.cells[z * L.w + x]
+    const layer = (c: number) => ENV0 + (c === C.Floor ? 0 : c === C.Alt ? 1 : c === C.Track || c === C.Lawn ? 5 : 1)
+    const solidN = (x: number, z: number) => { const c = L.cells[z * L.w + x]; return !c || c === C.House }
     for (let z = 0; z < L.h; z++) for (let x = 0; x < L.w; x++) {
-      const c = L.cells[z * L.w + x]; if (!c) continue; const S = 2, hs = (Math.imul(x + 11, 73856093) ^ Math.imul(z + 7, 19349663)) >>> 3, rt = c === C.Floor || c === C.Alt ? hs & 7 : 0
+      const c = L.cells[z * L.w + x]; if (!c) continue; const S = 2, hs = (Math.imul(x + 11, 73856093) ^ Math.imul(z + 7, 19349663)) >>> 3, rt = c === C.Floor || c === C.Alt || c === C.Lawn ? hs & 7 : 0
       for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) {
         const k = pos.length / 3
         for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
           const u = (a + i) / S, v = (b + j) / S, X = x + u, Z = z + v; pos.push(X * CELL, 0, Z * CELL); nor.push(0, 1, 0); { let p = u - .5, q = v - .5; if (rt & 4) p = -p; for (let n = rt & 3; n > 0; n--) [p, q] = [-q, p]; uv.push(x + p + .5, -(z + q + .5)) }
-          let ao = 1; if (c !== C.Bridge) { if (v === 0 && solidN(x, z - 1)) ao *= .38; if (u === 0 && solidN(x - 1, z)) ao *= .38 }
+          let ao = c === C.House ? .25 : 1; if (c !== C.Bridge && c !== C.House) { if (v === 0 && solidN(x, z - 1)) ao *= .38; if (u === 0 && solidN(x - 1, z)) ao *= .38 }
           col.push(255, 255, 255, ao * 255); r.push(153, 0, 0, layer(c))
         } idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3)
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('tqC', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); g.setAttribute('tqR', new THREE.BufferAttribute(new Uint8Array(r), 4, true)); g.setIndex(idx)
     this.floor = new THREE.Mesh(g, mat); this.floor.receiveShadow = true; this.floor.layers.set(1); this.group.add(this.floor); this.disposables.push(g)
+  }
+  /** bodies of the houses: four plain walls and a roof, the facades hang in front of them */
+  buildHouses(mat: THREE.Material) {
+    const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], r: number[] = [], idx: number[] = []
+    const quad = (p: number[][], n: number[], u: number[][], ao: number[], lay: number, tn: number) => { const k = pos.length / 3; for (let i = 0; i < 4; i++) { pos.push(...p[i]); nor.push(...n); uv.push(...u[i]); col.push(255 * tn, 255 * tn, 255 * tn, ao[i] * 255); r.push(153, 0, 0, lay) } idx.push(k, k + 1, k + 2, k, k + 2, k + 3) }
+    for (const b of this.L.blds) {
+      if (b.style === 3) continue; const x0 = b.x * CELL, z0 = b.z * CELL, x1 = x0 + b.w * CELL, z1 = z0 + b.h * CELL, H = b.fl * 3.2, lay = ENV0 + (b.style === 1 ? 3 : 2), tn = .82 + (b.seed % 7) * .03, o = b.seed % 5
+      const wall = (ax: number, az: number, bx: number, bz: number, n: number[]) => { const l = Math.hypot(bx - ax, bz - az) / 2, ys = [0, .7, H]; for (let i = 0; i < 2; i++) quad([[ax, ys[i], az], [bx, ys[i], bz], [bx, ys[i + 1], bz], [ax, ys[i + 1], az]], n, [[o, ys[i] / 2], [o + l, ys[i] / 2], [o + l, ys[i + 1] / 2], [o, ys[i + 1] / 2]], i ? [.95, .95, .8, .8] : [.35, .35, .95, .95], lay, tn) }
+      wall(x0, z1, x1, z1, [0, 0, 1]); wall(x1, z1, x1, z0, [1, 0, 0]); wall(x1, z0, x0, z0, [0, 0, -1]); wall(x0, z0, x0, z1, [-1, 0, 0])
+      quad([[x0, H, z1], [x1, H, z1], [x1, H, z0], [x0, H, z0]], [0, 1, 0], [[x0 / 2, -z1 / 2], [x1 / 2, -z1 / 2], [x1 / 2, -z0 / 2], [x0 / 2, -z0 / 2]], [.9, .9, .9, .9], ENV0 + 4, tn)
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('tqC', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); g.setAttribute('tqR', new THREE.BufferAttribute(new Uint8Array(r), 4, true)); g.setIndex(idx)
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = m.castShadow = true; this.group.add(m); this.disposables.push(g)
   }
   buildWalls(mat: THREE.Material) {
     const { L } = this, pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], r: number[] = [], idx: number[] = [], H = 3.2, D = .035
@@ -72,7 +86,7 @@ export class LevelView {
   skyR = 0
   up(on: boolean, room = 0) {
     if (!on) { if (this.sky) this.sky.visible = false; return } if (this.sky && this.skyR === room) { this.sky.visible = true; return } this.sky?.removeFromParent(); this.skyR = room
-    const g = this.sky = new THREE.Group(), W = this.L.w * CELL, H = this.L.h * CELL, m = (this.abyss.children[0] as THREE.InstancedMesh).material as THREE.Material, R = (a: number) => { const s = Math.sin(a * 91.7 + 3.1) * 43758.5453; return s - Math.floor(s) }, B: number[][] = [], P = PAL[this.L.set] ?? PAL[1]; let r0 = { x: 0, z: 0, w: W, h: H }; const r = this.L.rooms[room]; if (r) r0 = { x: r.x * CELL, z: r.z * CELL, w: r.w * CELL, h: r.h * CELL }
+    const g = this.sky = new THREE.Group(), W = this.L.w * CELL, H = this.L.h * CELL, m = (this.abyss.children[0] as THREE.InstancedMesh).material as THREE.Material, R = (a: number) => { const s = Math.sin(a * 91.7 + 3.1) * 43758.5453; return s - Math.floor(s) }, B: number[][] = [], P = this.L.pal; let r0 = { x: 0, z: 0, w: W, h: H }; const r = this.L.rooms[room]; if (r) r0 = { x: r.x * CELL, z: r.z * CELL, w: r.w * CELL, h: r.h * CELL }
     for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2 * 3, d = 16 + (k % 3) * 15 + R(k) * 9, x = r0.x + r0.w / 2 + Math.cos(a) * (d + r0.w / 2), z = r0.z + r0.h / 2 + Math.sin(a) * (d + r0.h / 2); const bw = 5 + R(k + 7) * 6, bd = 5 + R(k + 13) * 6; if (this.L.set && this.L.rooms.some(q => x + bw / 2 > q.x * CELL - 1 && x - bw / 2 < (q.x + q.w) * CELL + 1 && z + bd / 2 > q.z * CELL - 1 && z - bd / 2 < (q.z + q.h) * CELL + 1)) continue; B.push([x, z, bw, bd, 5 + R(k + 31) ** 1.5 * 32 + (k % 3) * 5]) }
     const bg = new THREE.BoxGeometry(1, 1, 1); bg.translate(0, -.5, 0); const o = new THREE.InstancedMesh(bg, m, B.length), M = new THREE.Matrix4(); B.forEach((q, i) => { M.makeScale(q[2], 60, q[3]); M.setPosition(q[0], q[4], q[1]); o.setMatrixAt(i, M) }); o.frustumCulled = false; g.add(o); this.disposables.push(bg, { dispose: () => o.dispose() })
     if (this.L.set === 0) { const dark = new THREE.MeshBasicMaterial({ color: 0x0c1218 }), ge = new THREE.BoxGeometry(1, 1, 1), box = (x: number, y: number, z: number, a: number, b: number, c: number, mt: THREE.Material) => { const q = new THREE.Mesh(ge, mt); q.position.set(x, y, z); q.scale.set(a, b, c); g.add(q) }; const tube = (c: string, k: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }), T = [tube(P.a, 3), tube(P.b, 3), tube('#dfeaff', 2.4)]; this.disposables.push(dark, ge, ...T)
@@ -80,7 +94,8 @@ export class LevelView {
       for (const x of [2, 10, 18]) box(r0.x + x, 4.95, r0.z + r0.h / 2, .1, .1, r0.h + 2, dark) }
     this.group.add(g)
   }
-  update(x: number, z: number, force = false) { if (!force && Math.hypot(this.last.x - x, this.last.y - z) < 3) return; this.last.set(x, z); const r = this.q > 1 ? 26 : 21; for (const c of this.inst.values()) c.update(x, z, r) }
-  hide(p: Prop) { (p as any).gone = true; this.inst.get(p.m)?.update(this.last.x, this.last.y, this.q > 1 ? 26 : 21) }
+  update(x: number, z: number, force = false) { if (!force && Math.hypot(this.last.x - x, this.last.y - z) < 3) return; this.last.set(x, z); const r = this.rad(); for (const c of this.inst.values()) c.update(x, z, r) }
+  hide(p: Prop) { (p as any).gone = true; this.inst.get(p.m)?.update(this.last.x, this.last.y, this.rad()) }
+  rad() { return this.L.open ? (this.q > 1 ? 36 : 28) : this.q > 1 ? 26 : 21 }
   dispose() { for (const c of this.inst.values()) c.mesh.dispose(); for (const d of this.disposables) d.dispose(); this.group.removeFromParent() }
 }

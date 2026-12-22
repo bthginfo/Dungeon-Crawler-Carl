@@ -57,7 +57,13 @@ export class Stage {
   snap() { this.cine = null; this.free = null; this.wasFree = false; this.cam.fov = this.baseFov(); this.cam.updateProjectionMatrix() }
   /** true while the film shot owns the screen */
   get filming() { const c = this.cine; return !!c && c.t < c.hold + c.out * .55 }
-  dist() { return 13.6 / this.zoom * (this.w / this.h < .8 ? 1.12 : 1) }
+  /** light of the evening: sun or moon, ambient, haze, how far one can see, how close the camera sits */
+  open = false; sun: [number, number, number] = [7, 22, -4]
+  mood(m: import('../sim/level').Mood, open: boolean, dark = false) {
+    this.open = open; const s = m.sun ?? { col: '#9dc4ff', k: .55, dir: [7, 22, -4] as [number, number, number] }; this.key.color.set(s.col); this.key.intensity = s.k; this.sun = s.dir; G.tqAmb.value.set(m.amb ?? '#000000'); if (!m.amb) G.tqAmb.value.setRGB(.02, .03, .04); G.tqHazeK.value = m.haze ?? .1; const f = m.far ?? [11, 27]; G.tqFar.value.set(f[0], f[1]); G.tqCutR.value = open ? 4.4 : 2.5; this.scene.environmentIntensity = dark ? .22 : .5; this.pitch = open ? .62 : .72
+    if (this.q > 1) { const c = this.key.shadow.camera, k = open ? 24 : 15; c.left = c.bottom = -k; c.right = c.top = k; c.far = 60; c.updateProjectionMatrix() }
+  }
+  dist() { return (this.open ? 1.24 : 1) * 13.6 / this.zoom * (this.w / this.h < .8 ? 1.12 : 1) }
   place(dt: number) {
     const k = 1 - Math.exp(-dt * 9); this.focus.lerp(this.target, k); const d = this.dist(), pt = this.pitch + (this.w / this.h < .8 ? .1 : 0), cp = Math.cos(pt), sp = Math.sin(pt); this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake * this.shake * .35, t = this.time * 38
     const jx = Math.sin(t) * s + Math.sin(t * 2.3) * s * .5, jy = Math.cos(t * 1.2) * s
@@ -66,7 +72,7 @@ export class Stage {
     else { if (this.wasFree) { const q = { p: this.fp.clone(), l: this.fl.clone(), fov: this.cam.fov }; this.film(q, q, 0, .75) }
       const c = this.cine; if (c) { c.t += dt; const h = c.hold ? Math.min(1, c.t / (c.hold + c.out * .4)) : 1, e = h * (2 - h), w0 = Math.max(0, Math.min(1, (c.t - c.hold) / c.out)), w = w0 * w0 * w0 * (w0 * (w0 * 6 - 15) + 10), f0 = this.baseFov(); this.gl.set(this.focus.x + jx, this.focus.y + .9 + jy, this.focus.z - jx); this.fp.copy(this.cam.position); this.cam.position.lerpVectors(c.a.p, c.b.p, e).lerp(this.fp, w); this.fl.lerpVectors(c.a.l, c.b.l, e).lerp(this.gl, w); this.cam.lookAt(this.fl); const v = c.a.fov + (c.b.fov - c.a.fov) * e; this.cam.fov = v + (f0 - v) * w; this.cam.updateProjectionMatrix(); if (w0 >= 1) { this.cine = null; this.cam.fov = f0; this.cam.updateProjectionMatrix() } } }
     this.cam.updateMatrixWorld()
-    const S = 1.25; const kx = Math.round(this.focus.x / S) * S, kz = Math.round(this.focus.z / S) * S; this.key.target.position.set(kx, 0, kz); this.key.position.set(kx + 7, 22, kz - 4)
+    const S = 1.25; const kx = Math.round(this.focus.x / S) * S, kz = Math.round(this.focus.z / S) * S; this.key.target.position.set(kx, 0, kz); this.key.position.set(kx + this.sun[0], this.sun[1], kz + this.sun[2])
     // the strongest practical lamp nearby drives a real shadow-casting light
     let best = 0, L: (typeof this.lamps)[0] | null = null; for (const l of this.lamps) { const dd = (l.x - this.focus.x) ** 2 + (l.z - this.focus.z) ** 2, w = (l.r + l.g + l.b) * l.rad / (dd + 5); if (dd > 1.2 && w > best) { best = w; L = l } }
     const e = 1 - Math.exp(-dt * 2.2), V = new THREE.Vector3(); if (L) { V.set(L.x, Math.max(L.y + 1.4, 3.4), L.z).sub(this.focus); const h = Math.hypot(V.x, V.z), m = Math.min(Math.max(h, 3), 8); V.multiplyScalar(1); V.x *= m / h; V.z *= m / h; V.y = 3 + m * .42; V.add(this.focus); this.lampP.lerp(V, e); const mx = Math.max(L.r, L.g, L.b); this.lampC.lerp(new THREE.Color(L.r / mx * .8 + .2, L.g / mx * .8 + .2, L.b / mx * .8 + .2), e) }

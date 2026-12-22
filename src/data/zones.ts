@@ -37,7 +37,7 @@ const Z3: ZoneDef = {
   },
   goals: [{ tag: 'zaehler', n: 1, text: 'Den Stromzähler von Haus 18 ausbauen', where: 'Q' }, { tag: 'rasen', n: 1, text: 'Die Kulissensonne am Spielplatz abschalten', where: 'W' }, { tag: 'jagd', n: 1, text: 'Den Vorsitzenden im Vereinsheim stellen', where: 'J' }],
   hunt: { mob: 'komposter', name: 'Der Vorsitzende', title: 'Zwischen eins und drei ist Ruhe' }, people: ['wanda', 'timo'],
-  mood: { k: .55, sun: { col: '#ffb878', k: 3.1, dir: [17, 11, -3] }, amb: '#3a2c30', far: [20, 44], haze: .16 },
+  mood: { k: .55, sun: { col: '#ffb878', k: 6.5, dir: [17, 12, 4] }, amb: '#6a4e48', far: [20, 44], haze: .16 },
 }
 const Z4: ZoneDef = {
   id: 'z4', theme: 'vorfeld', set: 10, pack: 'city10', roam: 16, funds: 6,
