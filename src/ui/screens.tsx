@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { cloud, fade, fatal, game, load, panel, profile, quoteLog, result, rev, screen, slots, talk } from '../app/session'
+import { cloud, fade, fatal, film, game, load, panel, profile, quoteLog, result, rev, screen, slots, talk } from '../app/session'
 import { snd } from '../audio'
 import { NPC } from '../data/quests'
 import { CLASSES, ELEM, SKILLS, type Cls } from '../data/skills'
@@ -8,7 +8,7 @@ import { Banner, Graph, Hint, Hud, Toasts, Voice } from './hud'
 import { Ic } from './icons'
 import { Panels, Sets } from './panels'
 import { Cell, Stars } from './parts'
-export function App() { const s = screen.value; return <>{s === 'title' && <Title />}{s === 'create' && <Create />}{s === 'intro' && <Story />}{(s === 'run' || s === 'hub') && !talk.value && !panel.value && <Hud />}{(s === 'run' || s === 'hub') && <><Banner /><Hint /><Toasts /></>}{s === 'result' && <Res />}{s === 'ending' && <Ending />}<Voice /><Talk />{s !== 'title' && <Panels />}<div class={'fade' + (fade.value ? ' on' : '')} />{s === 'load' && <Load />}{fatal.value && <Oops />}</> }
+export function App() { const s = screen.value; return <>{s === 'title' && <Title />}{s === 'create' && <Create />}{s === 'intro' && <Story />}{(s === 'run' || s === 'hub') && !talk.value && !panel.value && !film.value && <Hud />}{s === 'run' && <div class={'bars' + (film.value ? ' on' : '')} />}{(s === 'run' || s === 'hub') && <><Banner /><Hint /><Toasts /></>}{s === 'result' && <Res />}{s === 'ending' && <Ending />}<Voice /><Talk />{s !== 'title' && <Panels />}<div class={'fade' + (fade.value ? ' on' : '')} />{s === 'load' && <Load />}{fatal.value && <Oops />}</> }
 function Load() { const l = load.value; return <div class="load"><div class="w" style={{ fontStretch: 50 + l.f * 100 + '%', transition: 'font-stretch .4s' }}>TODESQUOTE</div><small>{l.text}</small><p>{l.tip}</p></div> }
 function Oops() { return <div class="load"><h2>Bildausfall</h2><p>Hier ist etwas schiefgegangen. Dein Spielstand ist gesichert. Lade die Seite neu, dann geht es in der Garderobe weiter.</p><button class="b p" onClick={() => location.reload()}>Neu laden</button><p style={{ fontSize: '13px' }}>{fatal.value}</p></div> }
 function Title() {

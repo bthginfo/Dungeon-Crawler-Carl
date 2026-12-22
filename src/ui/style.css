@@ -110,3 +110,6 @@ input[type=text]{font:700 18px var(--body);width:100%;min-height:48px;padding:0 
 
 .ban span{text-shadow:0 0 3px #060b10,0 1px 10px #060b10,0 0 22px #060b10}.gr.ng>div b{font-size:17px}@media (min-width:901px) and (max-width:1240px){.gr{grid-template-columns:150px repeat(3,1fr)}.gr>div b{font-size:16px}.gr.ng>div b{font-size:14.5px}.ep{min-height:70px;padding:9px 12px}.ep.nt{min-height:62px}.tab:not(.on) .tn0{display:none}}
 .bossb b,.bossb h3{white-space:nowrap}.touch .bossb b{font-size:min(20px,4.6vw)}
+
+.bars{position:absolute;inset:0;pointer-events:none;overflow:hidden}.bars:before,.bars:after{content:'';position:absolute;left:0;right:0;height:9vh;background:#04070a;transition:transform .55s cubic-bezier(.3,.8,.3,1)}.bars:before{top:0;transform:translateY(-101%)}.bars:after{bottom:0;transform:translateY(101%)}.bars.on:before,.bars.on:after{transform:none}
+.ban.low{top:auto;left:auto;bottom:calc(9vh + 22px);text-align:right;padding:0 clamp(18px,4vw,70px);max-width:66vw}.ban.low b,.touch .ban.low.epi b{font-size:clamp(24px,4.2vw,60px)}.ban.low span{max-width:46ch;margin-left:auto;margin-right:0}@media (orientation:portrait){.ban.low{left:0;max-width:none;bottom:auto;top:12vh;text-align:center}.ban.low b,.touch .ban.low.epi b{font-size:8vw}.ban.low span{margin:auto}}

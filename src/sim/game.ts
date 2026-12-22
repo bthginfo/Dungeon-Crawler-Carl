@@ -3,13 +3,14 @@ import { BASIC, skillById, type Elem, type Skill } from '../data/skills'
 import { BOONS, type Boon } from '../data/boons'
 import { rollItem, SETS } from '../data/items'
 import { ACTS, type Episode } from '../data/world'
-import { blocked, C, CELL, isTall, LevelBuilder, stampNav, SUBSIZE, type Level, type Room } from './level'
+import { blocked, C, CELL, isTall, LevelBuilder, stampNav, SUBSIZE, type Level, type Room, type HazSpec } from './level'
 import { armorCut, calcStats, gainXp, ultOf, type Profile, type Stats } from './profile'
 import { Rng } from './rng'
 import type { Break, Challenge, Drop, Ev, Input, Minion, Mob, Poi, Proj, Tele, Zone } from './types'
 const TAU = Math.PI * 2, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x
 export const hpScale = (l: number) => 1.136 ** (l - 1), dmgScale = (l: number) => 1.083 ** (l - 1)
 export interface Buff { id: string; t: number; dur: number; mods?: Record<string, number>; flag?: string }
+export type Haz = HazSpec & { t: number; on: number; blow: number; reach: number[]; hit: Record<number, number> }
 export interface SimOpts { profile: Profile; ep: Episode; seed: number; hub?: boolean; night?: number; hard?: number; mut?: string }
 export const QTIER = ['Flop', 'Nische', 'Primetime', 'Quotenhit', 'Kult']; export const qTier = (q: number) => q >= 95 ? 4 : q >= 75 ? 3 : q >= 50 ? 2 : q >= 25 ? 1 : 0
 
@@ -20,11 +21,12 @@ export class Sim {
   quote = 20; peak = 0; tierMax = 0; giftT = 0; boons: Boon[] = []; offer: Boon[] | null = null; chal: Challenge | null = null; chalT = 28; kills = 0; mult: { t: number; n: number } = { t: 0, n: 0 }; roomSt: number[] = []; gate = new Uint8Array(0); gates: { x: number; z: number; room: number; dir: number }[] = []; waves: { room: number; left: number; t: number; hold?: Poi }[] = []; boss: Mob | null = null; revive = 0; immortalT = 0; slowmo = 0; done = false; won = false; endT = 0; gold = 0; xp = 0; loot: import('../data/items').Item[] = []; hitN = 0; tags: Record<string, number> = {}; camT = 0; modT = 4; liveT = 0; blockT = 0; dirty = true; hurtT = 0; flow = new Uint16Array(0); flowT = 0; falls = 0; dmgTaken = 0; maxCombo = 0; tokens = 0; heat = 0; res: Record<string, number> = {}; wet: boolean; hub: boolean; nightWave = 0; ending = false
   constructor(public o: SimOpts) {
     this.p = o.profile; this.rng = new Rng(o.seed ^ 0x5bd1); this.hub = !!o.hub; const e = o.ep; this.lvl = e.lvl + (o.hard ?? 0) * 4; this.wet = e.set === 1; this.pity = Math.min(.32, .08 * (o.profile.flags['f:' + e.id] ?? 0))
-    this.L = new LevelBuilder(o.hub ? { set: 0, seed: 3, main: 1, side: 0, hub: true } : { set: e.set, seed: o.seed, main: e.main, side: e.side, boss: !!e.boss, tags: e.tags, kinds: e.kinds, sideKinds: e.sideKinds }).build(); const L = this.L
+    this.L = new LevelBuilder(o.hub ? { set: 0, seed: 3, main: 1, side: 0, hub: true } : { set: e.set, seed: o.seed, main: e.main, side: e.side, boss: !!e.boss, tags: e.tags, kinds: e.kinds, sideKinds: e.sideKinds, haz: e.id === 'a1e1' ? 0 : o.night ? .6 : .48 }).build(); const L = this.L
     this.gate = new Uint8Array(L.w * L.h); this.roomSt = L.rooms.map(r => r.kind === 'start' || r.kind === 'safe' ? 2 : 0)
     L.props.forEach(p => { if (p.breakable) this.brk.push({ p, hp: 1, id: this.nid++, gone: false, boom: p.m === 'barrel' ? 'fire' : null }) })
     this.pois = L.pois.map(p => ({ ...p, id: this.nid++, used: false, hold: 0 }))
     for (const r of L.rooms) if (r.tag) { const s = this.findSpot(r, 1.1); this.pois.push({ id: this.nid++, type: 'quest', tag: r.tag, x: s.x, z: s.z, r: 1.7, room: r.id, used: false, hold: 0 }) }
+    this.haz = L.haz.map(h => ({ ...h, t: h.off, on: 0, blow: 0, reach: [0, 0], hit: {} }))
     this.restat(); const P = this.P; P.x = L.spawn.x; P.z = L.spawn.z; P.hp = this.S.maxHp; P.dodge = this.maxDodge(); P.pots = this.maxPots(); if (!this.hub) this.populate()
   }
   emit(t: string, o: any = {}) { o.t = t; this.ev.push(o) }
@@ -76,6 +78,19 @@ export class Sim {
   unwedge(dt: number) {
     const P = this.P; if (Math.hypot(P.x - this.wedX, P.z - this.wedZ) > .45) { this.wedX = P.x; this.wedZ = P.z; this.wedT = 0; return } if ((this.wedT += dt) < 1) return; this.wedT = 0
     if (this.clear(P.x, P.z, P.r * .86) && this.room4(P.x, P.z, P.r) >= 1.1) return; for (let k = 1; k < 12; k++) for (let a = 0; a < 16; a++) { const x = P.x + Math.cos(a * .3927) * k * .25, z = P.z + Math.sin(a * .3927) * k * .25; if (this.cellAt(x, z) && !this.gated(x, z) && this.clear(x, z, P.r) && this.room4(x, z, P.r) >= 1.2) { P.x = x; P.z = z; return } }
+  }
+  /** machinery only runs while its room is being fought over */
+  haz: Haz[] = []
+  updHaz(dt: number) {
+    const P = this.P, pd = 13 * dmgScale(this.lvl), md = 15 * hpScale(this.lvl); for (const h of this.haz) {
+      const live = this.roomSt[h.room] === 1; h.on += ((live ? 1 : 0) - h.on) * Math.min(1, dt * 3); if (!live) { h.blow = 0; continue } h.t += dt
+      const own = -9000 - this.haz.indexOf(h), both = (hitP: boolean, inn: (m: Mob) => boolean, dx: number, dz: number, knock: number, el: Elem, k = 1) => { if (hitP) this.hurt(pd * k, el, P.x - dx, P.z - dz, { knock: knock * .55 }); for (const m of this.mobs) if (this.alive(m) && !m.d.boss && inn(m)) { if (m.st === 'sleep') m.st = 'chase'; this.hit(m, 0, el, { raw: md * k, dx, dz, knock, src: 'technik', nocrit: true }) } }
+      if (h.kind === 'zug') { if (h.t < 9.5) continue; h.t = 0; const W = 2.6, s = Math.sin(h.rot), c = Math.cos(h.rot), at = (x: number, z: number, r: number) => { const f = (x - h.x) * s + (z - h.z) * c, g = (x - h.x) * c - (z - h.z) * s; return f > 0 && f < h.len && Math.abs(g) < W / 2 + r }; this.emit('horn', { x: P.x, z: P.z }); this.tele({ shape: 'rect', x: h.x, z: h.z, r: h.len, w: W, rot: h.rot, dur: 1.7, own, kind: 'train', fire: () => { this.emit('train', { x: h.x, z: h.z, a: h.rot, len: h.len, w: W, e: 'phys', act: 1 }); both(at(P.x, P.z, P.r * .5), m => at(m.x, m.z, m.r), s, c, 14, 'phys', 1.9); for (let d = 2; d < h.len; d += 1.5) this.smash(h.x + s * d, h.z + c * d, W / 2, s, c) } }) }
+      else if (h.kind === 'gas') { if (h.t < 5.4) continue; h.t = 0; this.tele({ shape: 'circle', x: h.x, z: h.z, r: 1.35, dur: 1.05, own, elem: 'fire', fire: () => { h.blow = 1.5; this.emit('flare', { x: h.x, z: h.z }); this.zone(h.x, h.z, 1.3, 1.5, .4, pd * .55, 'fire', true, 0, 'technik'); for (const d of [0, .5, 1]) this.delay(d, () => both(false, m => Math.hypot(m.x - h.x, m.z - h.z) < 1.3 + m.r, 0, 0, 0, 'fire', .55)) } }) }
+      else if (h.kind === 'wind') { if (h.blow > 0) { h.blow -= dt; const s = Math.sin(h.rot), c = Math.cos(h.rot), at = (x: number, z: number) => { const f = (x - h.x) * s + (z - h.z) * c, g = (x - h.x) * c - (z - h.z) * s; return f > 0 && f < h.len && Math.abs(g) < 1 + f * .09 ? 1.1 - f / h.len * .5 : 0 }; const k = at(P.x, P.z); if (k && !(P.inv > 0)) { P.vx += s * 26 * k * dt; P.vz += c * 26 * k * dt; P.slow = Math.max(P.slow, .15) } for (const m of this.mobs) if (this.alive(m) && !m.d.boss && m.st !== 'sleep') { const q = at(m.x, m.z) * (1 - (m.d.kres ?? 0) * .8); if (q) { m.vx += s * 42 * q * dt; m.vz += c * 42 * q * dt; m.chill = Math.max(m.chill, .6); m.chillK = Math.max(m.chillK, .35); m.lastHit = this.time } } if (h.blow <= 0) h.t = 0 } else if (h.t > 5.8) { h.t = 0; this.tele({ shape: 'rect', x: h.x, z: h.z, r: h.len, w: 2.6, rot: h.rot, dur: 1.2, own, elem: 'frost', fire: () => { h.blow = 1.7; this.emit('blow', { x: h.x, z: h.z }) } }) } }
+      else { h.rot += dt * (h.kind === 'laser' ? .62 : .95) * h.on; for (const d of [0, 1]) { const a = h.rot + d * Math.PI, s = Math.sin(a), c = Math.cos(a); let l = .6; while (l < h.len && !isTall(this.L, h.x + s * l, h.z + c * l) && (h.kind === 'laser' || this.cellAt(h.x + s * l, h.z + c * l))) l += .25; h.reach[d] = l; if (h.on < .9) continue; const at = (x: number, z: number, r: number) => { const f = (x - h.x) * s + (z - h.z) * c; return f > .3 && f < l && Math.abs((x - h.x) * c - (z - h.z) * s) < r }; const id = (k: number) => (h.hit[k] ?? -9) + .8 < this.time, el: Elem = h.kind === 'laser' ? 'fire' : 'acid', K = h.kind === 'laser' ? 1.1 : .7
+        if (id(0) && at(P.x, P.z, P.r * .55 + .06)) { h.hit[0] = this.time; both(true, () => false, c, -s, 3, el, K) } both(false, m => { if (!id(m.id) || m.d.fly || !at(m.x, m.z, m.r * .8)) return false; h.hit[m.id] = this.time; return true }, c, -s, 3, el, K) } }
+    }
   }
   buildFlow() {
     const L = this.L, W = L.nw, N = W * L.nh; if (this.flow.length !== N) this.flow = new Uint16Array(N); this.flow.fill(65535)
@@ -254,7 +269,7 @@ export class Sim {
     for (let i = this.delayed.length - 1; i >= 0; i--) { const d = this.delayed[i]; d.t -= dt; if (d.t <= 0) { this.delayed.splice(i, 1); d.f() } }
     this.player(dt, I); if ((this.flowT -= dt) <= 0) { this.flowT = .2; this.buildFlow() }
     const rm = this.roomAt(this.P.x, this.P.z); if (rm >= 0 && !this.roomSt[rm]) { const r = this.L.rooms[rm], ix = this.P.x - r.x * CELL, iz = this.P.z - r.z * CELL, deep = Math.min(ix, iz, r.w * CELL - ix, r.h * CELL - iz) > (r.kind === 'boss' || r.kind === 'elite' ? 1.6 : -9); if (deep) this.enter(rm) }
-    this.updMobs(mdt); this.updTeles(dt, mdt); this.updProjs(dt, mdt); this.updZones(dt, mdt); this.updMins(dt); this.updDrops(dt); this.show(dt); this.usable(I)
+    this.updMobs(mdt); if (this.haz.length) this.updHaz(mdt); this.updTeles(dt, mdt); this.updProjs(dt, mdt); this.updZones(dt, mdt); this.updMins(dt); this.updDrops(dt); this.show(dt); this.usable(I)
     if (this.tick % 30 === 0) this.mobs = this.mobs.filter(m => m.st !== 'dead' || m.t < 1)
   }
   usable(I: Input) { const P = this.P; let b: Poi | null = null, bd = 1e9; for (const p of this.pois) { if (p.used || (p.type === 'exit' && this.o.ep.boss && this.boss)) continue; const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < p.r + .9 && d < bd) { bd = d; b = p } } if (b !== P.use) { P.use = b; this.emit('use', { p: b }) } if (I.use && b && !this.offer) this.interact(b) }

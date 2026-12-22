@@ -84,6 +84,8 @@ export class Sound {
       case 'break': N(.16, .34, 1500, 400, 'bandpass', { q: .6 }); T(R(180, 260), 90, .09, .2, 'triangle'); N(.05, .16, 4500, 3000, 'highpass', { at: .05 }); break
       case 'gate': T(70, 45, .5, .4, 'sawtooth', { cut: 500 }); N(.4, .2, 300, 90, 'lowpass', { rev: .5 }); T(520, 500, .3, .05, 'square', { cut: 1500 }); break
       case 'boss': T(49, 46, 2.4, .5, 'sawtooth', { cut: 500, a: .2, rev: 1 }); T(73.5, 69, 2.4, .3, 'sawtooth', { cut: 700, a: .2, rev: 1 }); this.kick(t, .9, this.sfx); this.kick(t + .5, .9, this.sfx); break
+      case 'horn': T(247, 245, .5, .07, 'sawtooth', { cut: 900, rev: .8 }); T(311, 309, .5, .06, 'sawtooth', { cut: 900, rev: .8 }); break
+      case 'wind': N(1.7, .3, 500, 1400, 'bandpass', { a: .25 }); break
       case 'train': T(330, 325, 1.1, .16, 'sawtooth', { cut: 1500, rev: .9 }); T(415, 408, 1.1, .14, 'sawtooth', { cut: 1500, rev: .9 }); N(1.2, .6, 200, 700, 'lowpass', { a: .3 }); break
       case 'dead': T(220, 55, 1.8, .3, 'sawtooth', { cut: 900, rev: 1 }); N(1.4, .2, 3000, 100, 'lowpass'); break
       case 'spawn': T(120, 420, .3, .09, 'sawtooth', { cut: 1100, a: .1 }); break

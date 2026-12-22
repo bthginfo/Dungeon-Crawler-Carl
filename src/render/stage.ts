@@ -15,10 +15,11 @@ class Grade extends Effect {
   }
 }
 export type Quality = 1 | 2 | 3
+export interface Shot { p: THREE.Vector3; l: THREE.Vector3; fov: number }
 export class Stage {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(33, 1, .5, 160); composer!: EffectComposer; grade!: Grade; bloom!: BloomEffect; ao: any
   key = new THREE.DirectionalLight(0x9dc4ff, .55); hero = new THREE.SpotLight(0xffe6cc, 0, 16, .62, .8, 1.4); pts: THREE.PointLight[] = []; refl: THREE.WebGLRenderTarget | null = null; mcam = new THREE.PerspectiveCamera()
-  target = new THREE.Vector3(); zoom = 1; shake = 0; yaw = Math.PI / 4; pitch = .87; time = 0; w = 1; h = 1; scale = 1; focus = new THREE.Vector3(); free: { p: THREE.Vector3; l: THREE.Vector3; fov: number } | null = null; fp = new THREE.Vector3(); fl = new THREE.Vector3(); wasFree = false; lamps: { x: number; y: number; z: number; r: number; g: number; b: number; rad: number }[] = []; lampP = new THREE.Vector3(0, 6, 0); lampC = new THREE.Color(1, .9, .8)
+  target = new THREE.Vector3(); zoom = 1; shake = 0; yaw = Math.PI / 4; pitch = .72; cine: { a: Shot; b: Shot; hold: number; out: number; t: number } | null = null; gl = new THREE.Vector3(); time = 0; w = 1; h = 1; scale = 1; focus = new THREE.Vector3(); free: { p: THREE.Vector3; l: THREE.Vector3; fov: number } | null = null; fp = new THREE.Vector3(); fl = new THREE.Vector3(); wasFree = false; lamps: { x: number; y: number; z: number; r: number; g: number; b: number; rad: number }[] = []; lampP = new THREE.Vector3(0, 6, 0); lampC = new THREE.Color(1, .9, .8)
   constructor(public canvas: HTMLCanvasElement, public q: Quality) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); this.r.toneMapping = THREE.NoToneMapping; this.r.outputColorSpace = THREE.LinearSRGBColorSpace; this.r.info.autoReset = false
     this.r.shadowMap.enabled = q > 1; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = false
@@ -50,19 +51,27 @@ export class Stage {
     if (this.q > 1) { const k = this.q > 2 ? .5 : .35; this.refl = new THREE.WebGLRenderTarget(Math.floor(w * p * k), Math.floor(h * p * k), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); G.tqRefl.value = this.refl.texture; G.tqReflOn.value = 1 } else G.tqReflOn.value = 0
   }
   baseFov() { const a = this.w / this.h; return a < .8 ? 44 : a < 1.2 ? 38 : 33 }
-  dist() { return 14.2 / this.zoom * (this.w / this.h < .8 ? 1.12 : 1) }
+  /** film shot a to b, then a smooth move into the playing camera */
+  film(a: Shot, b: Shot, hold: number, out: number) { this.cine = { a, b, hold, out, t: 0 }; this.wasFree = false }
+  /** hard cut to the playing camera */
+  snap() { this.cine = null; this.free = null; this.wasFree = false; this.cam.fov = this.baseFov(); this.cam.updateProjectionMatrix() }
+  /** true while the film shot owns the screen */
+  get filming() { const c = this.cine; return !!c && c.t < c.hold + c.out * .55 }
+  dist() { return 13.6 / this.zoom * (this.w / this.h < .8 ? 1.12 : 1) }
   place(dt: number) {
-    const k = 1 - Math.exp(-dt * 9); this.focus.lerp(this.target, k); const d = this.dist(), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch); this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake * this.shake * .35, t = this.time * 38
+    const k = 1 - Math.exp(-dt * 9); this.focus.lerp(this.target, k); const d = this.dist(), pt = this.pitch + (this.w / this.h < .8 ? .1 : 0), cp = Math.cos(pt), sp = Math.sin(pt); this.shake = Math.max(0, this.shake - dt * 2.6); const s = this.shake * this.shake * .35, t = this.time * 38
     const jx = Math.sin(t) * s + Math.sin(t * 2.3) * s * .5, jy = Math.cos(t * 1.2) * s
     this.cam.position.set(this.focus.x + Math.sin(this.yaw) * cp * d + jx, this.focus.y + .9 + sp * d + jy, this.focus.z + Math.cos(this.yaw) * cp * d - jx); this.cam.lookAt(this.focus.x + jx, this.focus.y + .9 + jy, this.focus.z - jx)
-    if (this.free) { const f = this.free, q = this.wasFree ? 1 - Math.exp(-dt * 2.4) : 1; this.fp.lerp(f.p, q); this.fl.lerp(f.l, q); const b = this.time; this.cam.position.set(this.fp.x + Math.sin(b * .31) * .07, this.fp.y + Math.sin(b * .43) * .04, this.fp.z); this.cam.lookAt(this.fl); const fv = f.fov * (this.w / this.h < .8 ? 1.5 : 1); if (Math.abs(this.cam.fov - fv) > .1) { this.cam.fov = fv; this.cam.updateProjectionMatrix() } this.wasFree = true } else if (this.wasFree) { this.wasFree = false; this.cam.fov = this.baseFov(); this.cam.updateProjectionMatrix() }
+    if (this.free) { const f = this.free, q = this.wasFree ? 1 - Math.exp(-dt * 2.4) : 1; this.fp.lerp(f.p, q); this.fl.lerp(f.l, q); const b = this.time; this.cam.position.set(this.fp.x + Math.sin(b * .31) * .07, this.fp.y + Math.sin(b * .43) * .04, this.fp.z); this.cam.lookAt(this.fl); const fv = f.fov * (this.w / this.h < .8 ? 1.5 : 1); if (Math.abs(this.cam.fov - fv) > .1) { this.cam.fov = fv; this.cam.updateProjectionMatrix() } this.wasFree = true; this.cine = null }
+    else { if (this.wasFree) { const q = { p: this.fp.clone(), l: this.fl.clone(), fov: this.cam.fov }; this.film(q, q, 0, .75) }
+      const c = this.cine; if (c) { c.t += dt; const h = c.hold ? Math.min(1, c.t / (c.hold + c.out * .4)) : 1, e = h * (2 - h), w0 = Math.max(0, Math.min(1, (c.t - c.hold) / c.out)), w = w0 * w0 * w0 * (w0 * (w0 * 6 - 15) + 10), f0 = this.baseFov(); this.gl.set(this.focus.x + jx, this.focus.y + .9 + jy, this.focus.z - jx); this.fp.copy(this.cam.position); this.cam.position.lerpVectors(c.a.p, c.b.p, e).lerp(this.fp, w); this.fl.lerpVectors(c.a.l, c.b.l, e).lerp(this.gl, w); this.cam.lookAt(this.fl); const v = c.a.fov + (c.b.fov - c.a.fov) * e; this.cam.fov = v + (f0 - v) * w; this.cam.updateProjectionMatrix(); if (w0 >= 1) { this.cine = null; this.cam.fov = f0; this.cam.updateProjectionMatrix() } } }
     this.cam.updateMatrixWorld()
     const S = 1.25; const kx = Math.round(this.focus.x / S) * S, kz = Math.round(this.focus.z / S) * S; this.key.target.position.set(kx, 0, kz); this.key.position.set(kx + 7, 22, kz - 4)
     // the strongest practical lamp nearby drives a real shadow-casting light
     let best = 0, L: (typeof this.lamps)[0] | null = null; for (const l of this.lamps) { const dd = (l.x - this.focus.x) ** 2 + (l.z - this.focus.z) ** 2, w = (l.r + l.g + l.b) * l.rad / (dd + 5); if (dd > 1.2 && w > best) { best = w; L = l } }
     const e = 1 - Math.exp(-dt * 2.2), V = new THREE.Vector3(); if (L) { V.set(L.x, Math.max(L.y + 1.4, 3.4), L.z).sub(this.focus); const h = Math.hypot(V.x, V.z), m = Math.min(Math.max(h, 3), 8); V.multiplyScalar(1); V.x *= m / h; V.z *= m / h; V.y = 3 + m * .42; V.add(this.focus); this.lampP.lerp(V, e); const mx = Math.max(L.r, L.g, L.b); this.lampC.lerp(new THREE.Color(L.r / mx * .8 + .2, L.g / mx * .8 + .2, L.b / mx * .8 + .2), e) }
     this.hero.position.copy(this.lampP); this.hero.target.position.set(this.focus.x, 0, this.focus.z); this.hero.color.copy(this.lampC); this.hero.intensity = 95; this.hero.angle = .95; this.hero.penumbra = .9; this.hero.distance = 26; this.hero.decay = 1.5
-    G.tqCam.value.copy(this.cam.position); G.tqPl.value.copy(this.focus); G.tqCut.value = this.free ? 0 : 1
+    G.tqCam.value.copy(this.cam.position); G.tqPl.value.copy(this.focus); G.tqCut.value = this.free || (this.cine && this.cine.hold > 0 && this.cine.t < this.cine.hold + this.cine.out * .5) ? 0 : 1
   }
   renderReflection() {
     if (!this.refl) return; const c = this.cam, m = this.mcam; m.fov = c.fov; m.aspect = c.aspect; m.near = c.near; m.far = c.far; m.updateProjectionMatrix(); m.position.set(c.position.x, -c.position.y, c.position.z)

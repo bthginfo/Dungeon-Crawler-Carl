@@ -9,12 +9,15 @@ export interface Room { id: number; kind: RoomKind; x: number; z: number; w: num
 export interface Prop { m: string; x: number; y: number; z: number; r: number; s: number; block?: number; tall?: boolean; breakable?: boolean; room: number }
 export interface Light { x: number; y: number; z: number; r: number; g: number; b: number; rad: number; flick?: number; cone?: boolean }
 export interface WallSeg { x: number; z: number; side: 'N' | 'W'; layer: number; room: number }
+/** stage machinery that hurts everyone: train lane, gas burner, acid sprinkler, snow cannon, rotating laser */
+export interface HazSpec { kind: 'zug' | 'gas' | 'spray' | 'wind' | 'laser'; room: number; x: number; z: number; rot: number; len: number; off: number }
 export interface Level {
+  haz: HazSpec[]
   seed: number; set: number; w: number; h: number; cells: Uint8Array; roomOf: Int16Array; rooms: Room[]; props: Prop[]; lights: Light[]; walls: WallSeg[]
   edges: { x: number; z: number; r: number }[]; nav: Uint8Array; tall: Uint8Array; nw: number; nh: number; spawn: { x: number; z: number }; exit: { x: number; z: number; r: number } | null
   pois: { type: string; x: number; z: number; r: number; room: number; tag?: string }[]
 }
-export interface LevelSpec { set: number; seed: number; main: number; side: number; kinds?: Partial<Record<number, RoomKind>>; tags?: Record<number, string>; sideKinds?: RoomKind[]; boss?: boolean; hub?: boolean; size?: [number, number] }
+export interface LevelSpec { set: number; seed: number; main: number; side: number; haz?: number; kinds?: Partial<Record<number, RoomKind>>; tags?: Record<number, string>; sideKinds?: RoomKind[]; boss?: boolean; hub?: boolean; size?: [number, number] }
 
 export const hex = (h: string): [number, number, number] => { const f = (i: number) => (parseInt(h.slice(i, i + 2), 16) / 255) ** 2.2; return [f(1), f(3), f(5)] }
 
@@ -22,7 +25,7 @@ export class LevelBuilder {
   L: Level; rng: Rng
   constructor(public spec: LevelSpec) {
     const w = 96, h = 96; this.rng = new Rng(spec.seed)
-    this.L = { seed: spec.seed, set: spec.set, w, h, cells: new Uint8Array(w * h), roomOf: new Int16Array(w * h).fill(-1), rooms: [], props: [], lights: [], walls: [], edges: [], nw: w * SUB, nh: h * SUB, nav: new Uint8Array(w * h * SUB * SUB), tall: new Uint8Array(w * h * SUB * SUB), spawn: { x: 0, z: 0 }, exit: null, pois: [] }
+    this.L = { seed: spec.seed, set: spec.set, w, h, cells: new Uint8Array(w * h), roomOf: new Int16Array(w * h).fill(-1), rooms: [], props: [], lights: [], walls: [], edges: [], nw: w * SUB, nh: h * SUB, nav: new Uint8Array(w * h * SUB * SUB), tall: new Uint8Array(w * h * SUB * SUB), spawn: { x: 0, z: 0 }, exit: null, pois: [], haz: [] }
   }
   at(x: number, z: number) { return x < 0 || z < 0 || x >= this.L.w || z >= this.L.h ? 0 : this.L.cells[z * this.L.w + x] }
   set(x: number, z: number, v: number, room = -1) { if (x > 0 && z > 0 && x < this.L.w - 1 && z < this.L.h - 1) { this.L.cells[z * this.L.w + x] = v; this.L.roomOf[z * this.L.w + x] = room } }
@@ -62,7 +65,7 @@ export class LevelBuilder {
     }
     for (const r of L.rooms) this.shape(r)
     this.surfaces()
-    for (const r of L.rooms) { this.cur = r.id; SET_DECOR[spec.set](this, r) }
+    for (const r of L.rooms) { this.cur = r.id; if (spec.haz && (r.kind === 'combat' || r.kind === 'elite') && rng.chance(spec.haz)) this.machinery(r); SET_DECOR[spec.set](this, r) }
     if (!spec.hub) { const P = PAL[spec.set] ?? PAL[1]; let n = 0; for (let z = 1; z < L.h - 1; z++) for (let x = 1; x < L.w - 1; x++) if (this.at(x, z) === C.Bridge && this.at(x - 1, z) !== C.Bridge && this.at(x, z - 1) !== C.Bridge) { let e = x, f = z; while (this.at(e, z) === C.Bridge) e++; while (this.at(x, f) === C.Bridge) f++; const wx = e - x > f - z; for (let q = wx ? x : z; q < (wx ? e : f); q += 2) { const X = (wx ? q + 1 : x + 1) * CELL, Z = (wx ? z + 1 : q + 1) * CELL; this.light(X, 1.5, Z, n++ % 2 ? P.b : P.a, 5, .85); this.light(X, 3, Z, '#c9dcf0', 6, .5) } } }
     this.bakeNav()
     const s = L.rooms[0]; L.spawn = { x: s.cx, z: s.cz + 1 }
@@ -115,6 +118,13 @@ export class LevelBuilder {
       else { if (N) L.edges.push({ x: x + .5, z, r: Math.PI }); if (W) L.edges.push({ x, z: z + .5, r: -Math.PI / 2 }) }
       if (S) L.edges.push({ x: x + .5, z: z + 1, r: 0 }); if (E) L.edges.push({ x: x + 1, z: z + .5, r: Math.PI / 2 })
     }
+  }
+  machinery(r: Room) {
+    const { L, rng } = this, set = this.spec.set, off = rng.range(0, 4), H = (kind: HazSpec['kind'], x: number, z: number, rot = 0, len = 0, o = off) => L.haz.push({ kind, room: r.id, x, z, rot, len, off: o })
+    if (set === 1) { const hor = r.w >= r.h, line = hor ? (r.z + rng.int(3, r.h - 3)) * CELL : (r.x + rng.int(3, r.w - 3)) * CELL; hor ? H('zug', (r.x - 1) * CELL, line, Math.PI / 2, (r.w + 2) * CELL) : H('zug', line, (r.z - 1) * CELL, 0, (r.h + 2) * CELL); for (let i = 0; i < (hor ? r.w : r.h); i++) this.prop('z_track', hor ? (r.x + i + .5) * CELL : line, hor ? line : (r.z + i + .5) * CELL, hor ? Math.PI / 2 : 0) }
+    else if (set === 2) { const n = r.w * r.h > 48 ? 5 : 4; for (let i = 0; i < n; i++) for (let t = 0; t < 12; t++) { const x = (r.x + rng.int(1, r.w - 2) + .5) * CELL, z = (r.z + rng.int(1, r.h - 2) + .5) * CELL; if (this.free(x, z, 1) && !L.haz.some(h => Math.hypot(h.x - x, h.z - z) < 3.4)) { this.prop('z_burner', x, z); H('gas', x, z, 0, 0, off + i * 1.15); break } } }
+    else if (set === 3 || set === 5) { const s = this.spot(r, 1.5); if (s) { this.prop('z_base', s.x, s.z, rng.range(0, 6), { block: .42, tall: false }); H(set === 3 ? 'spray' : 'laser', s.x, s.z, rng.range(0, 6), set === 3 ? 4.6 : 12); this.light(s.x, 1.6, s.z, set === 3 ? '#8dff3a' : '#ff2036', 5, 1) } }
+    else if (set === 4) { const w = L.walls.filter(w => w.room === r.id && (w.side === 'N' ? w.x > r.x + 2 && w.x < r.x + r.w - 2 : w.z > r.z + 2 && w.z < r.z + r.h - 2)); for (let t = 0; t < 10 && w.length; t++) { const k = rng.pick(w), n = k.side === 'N', x = k.x * CELL + (n ? 0 : 1.1), z = k.z * CELL + (n ? 1.1 : 0); if (!this.free(x, z, .75)) continue; const rot = n ? 0 : Math.PI / 2; this.prop('z_cannon', x, z, rot, { block: .7, tall: true }); H('wind', x + Math.sin(rot) * 1, z + Math.cos(rot) * 1, rot, (n ? r.h : r.w) * CELL - 1); this.light(x + Math.sin(rot) * 1.4, 1.4, z + Math.cos(rot) * 1.4, '#8fe0ff', 5, 1.1); break } }
   }
   bakeNav() {
     const { L } = this
