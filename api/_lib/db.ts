@@ -12,6 +12,6 @@ export const owner = async (s: unknown) => /^[0-9a-f]{32}$/.test(String(s ?? '')
 const A = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 export function code(n = 12) { const b = crypto.getRandomValues(new Uint8Array(n * 2)); let s = ''; for (const x of b) { if (x < 248 && s.length < n) s += A[x % 31] } while (s.length < n) s += A[crypto.getRandomValues(new Uint8Array(1))[0] % 31]; return s.match(/.{1,4}/g)!.join('-') }
 export const cleanName = (s: unknown) => String(s ?? '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14)
-export const CLS = ['brecher', 'klinge', 'resonanz']
+export const CLS = ['brecher', 'klinge', 'resonanz', 'pyro', 'maske', 'dompteur']
 export const isEp = (s: unknown) => /^a[1-6]e[1-3]$|^nacht$/.test(String(s))
 export async function body(req: Request, max: number) { const t = await req.text(); if (t.length > max) throw new RangeError('zu groß'); return JSON.parse(t) }
