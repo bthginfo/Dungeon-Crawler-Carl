@@ -62,7 +62,7 @@ export class Stage {
     let best = 0, L: (typeof this.lamps)[0] | null = null; for (const l of this.lamps) { const dd = (l.x - this.focus.x) ** 2 + (l.z - this.focus.z) ** 2, w = (l.r + l.g + l.b) * l.rad / (dd + 5); if (dd > 1.2 && w > best) { best = w; L = l } }
     const e = 1 - Math.exp(-dt * 2.2), V = new THREE.Vector3(); if (L) { V.set(L.x, Math.max(L.y + 1.4, 3.4), L.z).sub(this.focus); const h = Math.hypot(V.x, V.z), m = Math.min(Math.max(h, 3), 8); V.multiplyScalar(1); V.x *= m / h; V.z *= m / h; V.y = 3 + m * .42; V.add(this.focus); this.lampP.lerp(V, e); const mx = Math.max(L.r, L.g, L.b); this.lampC.lerp(new THREE.Color(L.r / mx * .8 + .2, L.g / mx * .8 + .2, L.b / mx * .8 + .2), e) }
     this.hero.position.copy(this.lampP); this.hero.target.position.set(this.focus.x, 0, this.focus.z); this.hero.color.copy(this.lampC); this.hero.intensity = 95; this.hero.angle = .95; this.hero.penumbra = .9; this.hero.distance = 26; this.hero.decay = 1.5
-    G.tqCam.value.copy(this.cam.position); G.tqPl.value.copy(this.focus)
+    G.tqCam.value.copy(this.cam.position); G.tqPl.value.copy(this.focus); G.tqCut.value = this.free ? 0 : 1
   }
   renderReflection() {
     if (!this.refl) return; const c = this.cam, m = this.mcam; m.fov = c.fov; m.aspect = c.aspect; m.near = c.near; m.far = c.far; m.updateProjectionMatrix(); m.position.set(c.position.x, -c.position.y, c.position.z)

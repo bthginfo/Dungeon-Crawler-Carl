@@ -76,8 +76,9 @@ class Ribbons {
 }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 export class Fx {
+  /** warnings get their own batch on top of every other effect */ d: Ground;
   g: Ground; p: Particles; r: Ribbons; lights: { x: number; y: number; z: number; c: [number, number, number]; k: number; t: number; dur: number }[] = []; k: number
-  constructor(public st: Stage, q: number) { this.k = q > 2 ? 1 : q > 1 ? .65 : .35; this.g = new Ground(q > 1 ? 220 : 120); this.p = new Particles(q > 2 ? 2200 : q > 1 ? 1200 : 500); this.r = new Ribbons(500); for (const m of [this.g.mesh, this.p.mesh, this.r.mesh]) { m.layers.set(1); st.scene.add(m) } }
+  constructor(public st: Stage, q: number) { this.k = q > 2 ? 1 : q > 1 ? .65 : .35; this.g = new Ground(q > 1 ? 220 : 120); this.d = new Ground(72); this.d.mesh.renderOrder = 9; this.p = new Particles(q > 2 ? 2200 : q > 1 ? 1200 : 500); this.r = new Ribbons(500); for (const m of [this.g.mesh, this.d.mesh, this.p.mesh, this.r.mesh]) { m.layers.set(1); st.scene.add(m) } }
   light(x: number, y: number, z: number, c: [number, number, number], k: number, dur = .25) { this.lights.push({ x, y, z, c, k, t: 0, dur }); if (this.lights.length > 12) this.lights.shift() }
   n(x: number) { const f = x * this.k; return Math.floor(f) + (Math.random() < f % 1 ? 1 : 0) }
   sparks(x: number, y: number, z: number, n: number, c: [number, number, number], v = 6, dx = 0, dz = 0, size = .035) { for (let i = this.n(n); i > 0; i--) { const a = Math.random() * 6.28, s = v * rnd(.3, 1); this.p.add(PK.spark, x, y, z, Math.cos(a) * s * .7 + dx * v * rnd(.4, 1.2), rnd(.2, 1) * v * .75, Math.sin(a) * s * .7 + dz * v * rnd(.4, 1.2), size * rnd(.6, 1.3), rnd(.18, .55), c, 1, 17, 1.4) } }
@@ -98,8 +99,8 @@ export class Fx {
     else { this.g.add({ k: K.crack, x, z, sx: r * .9, sz: r * .9, dur: 10, c: [1, .45, .1], y: .014 }); this.smoke(x, .1, z, big ? 14 : 8, [.55, .52, .5], r * .34, 3, .42, 1.1); this.sparks(x, .2, z, big ? 24 : 12, c, 7) }
   }
   update(dt: number) {
-    this.g.update(dt); this.p.update(dt); this.r.update(dt, this.st.cam.position); for (let i = this.lights.length - 1; i >= 0; i--) if ((this.lights[i].t += dt) >= this.lights[i].dur) this.lights.splice(i, 1)
+    this.g.update(dt); this.d.update(dt); this.p.update(dt); this.r.update(dt, this.st.cam.position); for (let i = this.lights.length - 1; i >= 0; i--) if ((this.lights[i].t += dt) >= this.lights[i].dur) this.lights.splice(i, 1)
     const L = [...this.lights].sort((a, b) => b.k * (1 - b.t / b.dur) - a.k * (1 - a.t / a.dur)); this.st.pts.forEach((p, i) => { const l = L[i]; if (!l) { p.intensity = 0; return } const f = 1 - l.t / l.dur; p.position.set(l.x, l.y, l.z); p.color.setRGB(...l.c); p.intensity = l.k * f * f })
   }
-  dispose() { for (const m of [this.g.mesh, this.p.mesh, this.r.mesh]) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose() } }
+  dispose() { for (const m of [this.g.mesh, this.d.mesh, this.p.mesh, this.r.mesh]) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose() } }
 }

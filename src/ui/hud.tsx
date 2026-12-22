@@ -38,14 +38,14 @@ export function Hud() {
     </div>
     {!touch && <div class="lvl"><b>{h.lvl}</b><span>{p.name}<br /><span class="dim">{CLASSES[p.cls].name}</span></span></div>}
     <Buttons />
-    {h.use && !touch && <div class="use"><kbd>{pad ? '↑' : 'E'}</kbd>{h.use}</div>}{h.use && touch && <button class="use" onPointerDown={() => game.ctl.tap('use')}><Ic n="use" s={20} />{h.use}</button>}
+    {h.use && !touch && <div class="use"><kbd>{pad ? '↑' : 'E'}</kbd>{h.use}</div>}{h.use && touch && <button class="use" onPointerUp={() => game.ctl.tap('use')} onTouchEnd={e => e.preventDefault()}><Ic n="use" s={20} />{h.use}</button>}
     {touch && <Touch />}
     {settings.value.fps && <div class="fps num">{fps.value} Bilder pro Sekunde, Auflösung {Math.round(game.st.scale * 100)} %</div>}
   </div>
 }
 function Buttons() { rev.value; const h = hud.value!, p = profile.value!, tp = talentPoints(p), nw = p.bag.filter(i => i.fresh).length; const B = (n: string, a: string, t: string, c = 0) => <button class="tb" title={t} aria-label={t} onClick={() => game.act(a)}><Ic n={n} />{c > 0 && <i>{c}</i>}</button>; return <div class="top"><span class="cash num"><Ic n="gold" s={17} />{fmt(h.gold)}</span>{B('bag', 'inv', 'Tasche (I)', nw)}{B('tree', 'talents', 'Talente (T)', tp)}{B('pause', 'pause', 'Pause (Esc)')}</div> }
 // ---------- touch
-const POS: [number, number][] = [[98, 6], [90, 74], [44, 110], [172, 6]]
+const POS: [number, number][] = [[101, 18], [78, 78], [169, 18], [154, 85]]
 function Touch() {
   const h = hud.value!, p = profile.value!, c = game.ctl, z = useRef<HTMLDivElement>(null), [st, set] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null), id = useRef(-1), o = useRef({ x: 0, y: 0 })
   const mv = (e: PointerEvent) => { if (e.pointerId !== id.current) return; let dx = e.clientX - o.current.x, dy = e.clientY - o.current.y; const l = Math.hypot(dx, dy), R = 50; if (l > R) { if (l > R * 1.7) { o.current.x += dx * (1 - R * 1.7 / l); o.current.y += dy * (1 - R * 1.7 / l) } dx *= R / l; dy *= R / l } const k = Math.min(1, Math.hypot(dx, dy) / R); c.stick.x = k < .16 ? 0 : dx / R; c.stick.y = k < .16 ? 0 : dy / R; c.stick.on = true; set({ x: o.current.x, y: o.current.y, dx, dy }) }
@@ -53,8 +53,8 @@ function Touch() {
   useEffect(() => () => { c.stick = { x: 0, y: 0, on: false }; c.tAtk = false; c.skAim = null; c.tAim = null }, [])
   const u = ultOf(p.cls)
   return <><div class="stickz on" ref={z} onPointerDown={e => { if (id.current >= 0) return; id.current = e.pointerId; z.current!.setPointerCapture(e.pointerId); o.current = { x: e.clientX, y: e.clientY }; c.setDev('touch'); mv(e) }} onPointerMove={mv} onPointerUp={up} onPointerCancel={up} />
-    <div class="stick" style={st ? { left: st.x, top: st.y } : { left: 'calc(88px + var(--sl))', bottom: 'calc(24px + var(--sb))', opacity: .55 }}><i style={st ? { transform: `translate(${st.dx}px,${st.dy}px)` } : {}} /></div>
-    <div class="pad"><Hold /><TB x={4} y={98} n="dodge" k="dodge" off={!h.dodge} t={h.dodge > 1 ? String(h.dodge) : ''} />{[0, 1, 2, 3].map(i => { const s = h.sk[i]; return s.id ? <TB key={i} x={POS[i][0]} y={POS[i][1]} n={s.id} k={'s' + i} col={ELEM[skillById[s.id].elem].col} off={!s.ok} cd={s.cd} max={s.max} aim t={s.ch > 1 ? String(s.ch) : ''} /> : null })}<TB x={174} y={74} n="pot" k="pot" col="#ff5a78" off={!h.pots} t={String(h.pots)} />{h.ult >= 100 && <TB x={114} y={140} n={u.id} k="ult" col={CLASSES[p.cls].col} aim rdy />}</div></>
+    <div class="stick" style={st ? { left: st.x + 'px', top: st.y + 'px' } : { left: 'calc(84px + var(--sl))', bottom: 'calc(84px + var(--sb))', opacity: .55 }}><i style={st ? { transform: `translate(${st.dx}px,${st.dy}px)` } : {}} /></div>
+    {screen.value === 'run' && <div class="pad"><Hold /><TB x={19} y={102} n="dodge" k="dodge" off={!h.dodge} t={h.dodge > 1 ? String(h.dodge) : ''} />{[0, 1, 2, 3].map(i => { const s = h.sk[i]; return s.id ? <TB key={i} x={POS[i][0]} y={POS[i][1]} n={s.id} k={'s' + i} col={ELEM[skillById[s.id].elem].col} off={!s.ok} cd={s.cd} max={s.max} aim t={s.ch > 1 ? String(s.ch) : ''} /> : null })}<TB x={50} y={166} n="pot" k="pot" col="#ff5a78" off={!h.pots} t={String(h.pots)} />{h.ult >= 100 && <TB x={111} y={138} n={u.id} k="ult" col={CLASSES[p.cls].col} aim rdy />}</div>}</>
 }
 function Hold() { const [d, s] = useState(false), id = useRef(-1), o = useRef({ x: 0, y: 0 }); const end = () => { id.current = -1; s(false); game.ctl.tAtk = false; game.ctl.tAim = null }; return <div class={'tbn atk on' + (d ? ' dn' : '')} onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); id.current = e.pointerId; o.current = { x: e.clientX, y: e.clientY }; s(true); game.ctl.setDev('touch'); game.ctl.tAtk = true; game.ctl.tap('atk') }} onPointerMove={e => { if (e.pointerId !== id.current) return; const x = e.clientX - o.current.x, y = e.clientY - o.current.y, l = Math.hypot(x, y); game.ctl.tAim = l > 26 ? { x: x / l, y: y / l } : null }} onPointerUp={end} onPointerCancel={end}><Ic n="atk" /></div> }
 function TB({ x, y, n, k, col, off, cd = 0, max = 1, t, aim, rdy }: { x: number; y: number; n: string; k: string; col?: string; off?: boolean; cd?: number; max?: number; t?: string; aim?: boolean; rdy?: boolean }) {

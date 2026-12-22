@@ -26,7 +26,7 @@ export const SKILLS: Skill[] = [
   ...K('klinge', [
     { id: 'schnitt', name: 'Schattenschnitt', desc: 'Schnellt durch Gegner hindurch. Kurz unverwundbar.', lvl: 1, cd: 5, cost: 18, cast: 0, elem: 'phys', kind: 'dash', dmg: 1.9, range: 6.5, w: 1.4 },
     { id: 'faecher', name: 'Messerfächer', desc: 'Wirft sieben Klingen im Fächer.', lvl: 2, cd: 6, cost: 22, cast: .15, elem: 'phys', kind: 'proj', dmg: .8, n: 7, arc: .95, speed: 19, pierce: 1, range: 10, anim: 'throw' },
-    { id: 'falle', name: 'Neonfalle', desc: 'Legt eine Mine, die bei Kontakt oder nach 3 Sekunden hochgeht.', lvl: 4, cd: 8, cost: 22, cast: .15, elem: 'shock', kind: 'meteor', dmg: 3, r: 3.2, dur: 1.1, range: 6, knock: 9, anim: 'throw' },
+    { id: 'falle', name: 'Neonfalle', desc: 'Wirft eine Mine, die nach einer Sekunde hochgeht und alles wegschleudert.', lvl: 4, cd: 8, cost: 22, cast: .15, elem: 'shock', kind: 'meteor', dmg: 3, r: 3.2, dur: 1.1, range: 6, knock: 9, anim: 'throw' },
     { id: 'double', name: 'Doppelgänger', desc: 'Ein Hologramm zieht Gegner an und explodiert am Ende.', lvl: 6, cd: 15, cost: 25, cast: .1, elem: 'shock', kind: 'decoy', dmg: 2.6, dur: 4, r: 3.4, anim: 'cast' },
     { id: 'sturm', name: 'Klingensturm', desc: 'Springt zwischen bis zu sechs Gegnern hin und her.', lvl: 8, cd: 12, cost: 32, cast: 0, elem: 'phys', kind: 'blink', dmg: 1.5, n: 6, range: 9 },
     { id: 'saeure', name: 'Säurekapsel', desc: 'Säurelache, die Panzerung zersetzt.', lvl: 10, cd: 9, cost: 26, cast: .2, elem: 'acid', kind: 'zone', dmg: .55, r: 2.8, dur: 6, tick: .4, range: 9, anim: 'throw' },
@@ -53,4 +53,12 @@ export const BASIC: Record<Cls, { swings: Swing[]; ranged?: boolean; gain: numbe
   brecher: { gain: 8, swings: [{ t: .56, hit: .25, dmg: 1, range: 2.7, arc: 2.1, knock: 3, anim: 'heavy1', lunge: 2.5 }, { t: .56, hit: .24, dmg: 1.05, range: 2.7, arc: 2.1, knock: 3, anim: 'heavy2', lunge: 2.5 }, { t: .8, hit: .4, dmg: 1.9, range: 3.1, arc: 2.5, knock: 10, anim: 'heavy3', lunge: 4 }] },
   klinge: { gain: 5, swings: [{ t: .28, hit: .1, dmg: .62, range: 2.3, arc: 1.8, knock: 1, anim: 'cut1', lunge: 3 }, { t: .28, hit: .1, dmg: .62, range: 2.3, arc: 1.8, knock: 1, anim: 'cut2', lunge: 3 }, { t: .3, hit: .12, dmg: .7, range: 2.3, arc: 1.8, knock: 1, anim: 'cut1', lunge: 3 }, { t: .46, hit: .2, dmg: 1.3, range: 2.7, arc: 2.6, knock: 5, anim: 'cut3', lunge: 5 }] },
   resonanz: { gain: 6, ranged: true, swings: [{ t: .4, hit: .15, dmg: .82, range: 11, arc: 0, knock: 1.5, anim: 'shoot1', lunge: 0 }, { t: .4, hit: .15, dmg: .82, range: 11, arc: 0, knock: 1.5, anim: 'shoot2', lunge: 0 }, { t: .54, hit: .24, dmg: 1.4, range: 12, arc: .22, knock: 4, anim: 'shoot1', lunge: 0 }] },
+}
+
+/** what a full cast adds up to, in multiples of weapon damage, and whether that is a best case */
+export function skillTotal(s: Skill): { k: number; max: boolean } {
+  if (s.kind === 'zone' || s.kind === 'turret' || s.kind === 'spin') return { k: s.dmg * Math.floor((s.dur ?? 1) / (s.tick ?? 1)), max: true }
+  if (s.kind === 'proj') return { k: s.dmg * (s.n ?? 1), max: true }
+  if (s.waves) return { k: s.dmg / .36, max: true }
+  return { k: s.id === 'druck' ? 0 : s.id === 'rewind' ? s.dmg * 2 : s.dmg, max: s.id === 'rewind' }
 }

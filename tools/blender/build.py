@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/assets')
 def packs():
     import importlib; r = {}
-    for mod in ('heroes', 'monsters', 'monsters2', 'bosses', 'props', 'props2', 'items'):
+    for mod in ('heroes', 'monsters', 'monsters2', 'bosses', 'props', 'props2', 'props_hub', 'items'):
         try: m = importlib.import_module(mod)
         except ModuleNotFoundError: continue
         if mod == 'heroes': r['heroes'] = [m.monteur, m.stunt, m.tontechnik]

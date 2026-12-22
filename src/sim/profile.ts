@@ -9,9 +9,9 @@ export interface Profile {
   quests: QuestState[]; ep: number; medals: Record<string, number>; best: Record<string, number>; flags: Record<string, number>; ach: string[]; seen: Record<string, number>; shop: Item[]; shopT: number; night: number; created: number
   st: { kills: number; deaths: number; time: number; gold: number; falls: number; breaks: number; perfect: number; boss: number; crits: number; maxQuote: number; items: number; leg: number; combo: number }
 }
-export const BASE: Record<Cls, { hp: number; armor: number; speed: number; en: number; ereg: number }> = { brecher: { hp: 150, armor: 16, speed: 5.1, en: 100, ereg: 4.5 }, klinge: { hp: 112, armor: 8, speed: 5.9, en: 100, ereg: 5.5 }, resonanz: { hp: 104, armor: 7, speed: 5.4, en: 100, ereg: 6 } }
+export const BASE: Record<Cls, { hp: number; armor: number; speed: number; en: number; ereg: number }> = { brecher: { hp: 150, armor: 16, speed: 5.1, en: 100, ereg: 4.5 }, klinge: { hp: 124, armor: 10, speed: 5.9, en: 100, ereg: 5.5 }, resonanz: { hp: 104, armor: 7, speed: 5.4, en: 100, ereg: 6 } }
 export const MAXLVL = 40
-export const xpNeed = (l: number) => Math.round(55 * l ** 1.75 + 35)
+export const xpNeed = (l: number) => Math.round(55 * l ** 1.66 + 35)
 export type Stats = Record<string, number>
 export function calcStats(p: Profile, extra: Iterable<[string, number]> = []): Stats {
   const b = BASE[p.cls], s: Stats = { dmg: 0, dmgPct: 0, hp: b.hp * 1.085 ** (p.lvl - 1), hpPct: 0, armor: b.armor * 1.06 ** (p.lvl - 1), armorPct: 0, crit: .05, critDmg: .6, aspd: 0, cdr: 0, move: 0, ereg: b.ereg, steal: 0, regen: 0, luck: 0, quote: 0, area: 0, fire: 0, shock: 0, frost: 0, acid: 0, sound: 0, phys: 0, knock: 0, thorns: 0, dodge: 0, cam: 0, camcd: 0, slam: 0 }

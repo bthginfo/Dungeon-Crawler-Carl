@@ -4,14 +4,14 @@ import type { MaterialLibrary } from './assets'
 export const G = {
   tqAlb: { value: null as any }, tqSurf: { value: null as any }, tqScr: { value: null as any }, tqLM: { value: null as any }, tqLD: { value: null as any }, tqLMs: { value: new THREE.Vector4(1, 1, 0, 0) },
   tqTime: { value: 0 }, tqWet: { value: .6 }, tqHaze: { value: new THREE.Color(1, 1, 1) }, tqHazeK: { value: .1 }, tqFogC: { value: new THREE.Color(0x070d14) }, tqPl: { value: new THREE.Vector3() }, tqCam: { value: new THREE.Vector3() },
-  tqRefl: { value: null as any }, tqReflOn: { value: 0 }, tqRes: { value: new THREE.Vector2(1, 1) }, tqAmb: { value: new THREE.Color(.02, .03, .04) }, tqGlitch: { value: 0 }, tqClip: { value: 0 },
+  tqRefl: { value: null as any }, tqReflOn: { value: 0 }, tqRes: { value: new THREE.Vector2(1, 1) }, tqAmb: { value: new THREE.Color(.02, .03, .04) }, tqGlitch: { value: 0 }, tqClip: { value: 0 }, tqCut: { value: 1 },
 }
 export function bindLibrary(l: MaterialLibrary, scr: THREE.Texture) { G.tqAlb.value = l.c; G.tqSurf.value = l.s; G.tqScr.value = scr }
 export interface TqOpts { floor?: boolean; wall?: boolean; creature?: boolean; quality: number; ghost?: boolean }
 export interface TqMat extends THREE.MeshStandardMaterial { own: { flash: { value: THREE.Color }; rim: { value: THREE.Color }; dis: { value: number }; tint: { value: THREE.Color } } }
 const COMMON = /* glsl */`
 precision highp sampler2DArray;
-uniform sampler2DArray tqAlb, tqSurf; uniform sampler2D tqScr, tqLM, tqLD, tqRefl; uniform vec4 tqLMs; uniform float tqTime, tqWet, tqHazeK, tqReflOn, tqGlitch; uniform vec3 tqHaze, tqFogC, tqPl, tqCam, tqAmb; uniform vec2 tqRes; uniform float tqClip;
+uniform sampler2DArray tqAlb, tqSurf; uniform sampler2D tqScr, tqLM, tqLD, tqRefl; uniform vec4 tqLMs; uniform float tqTime, tqWet, tqHazeK, tqReflOn, tqGlitch; uniform vec3 tqHaze, tqFogC, tqPl, tqCam, tqAmb; uniform vec2 tqRes; uniform float tqClip, tqCut;
 uniform vec3 oFlash, oRim, oTint; uniform float oDis;
 varying vec4 vC; varying vec4 vR; varying vec3 vW; varying vec2 vU; flat varying float vL;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -36,7 +36,7 @@ export function makeMaterial(o: TqOpts): TqMat {
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON)
     f = f.replace('#include <map_fragment>', /* glsl */`
       if(tqClip>.5&&vW.y<.01) discard;
-      ${o.wall ? `if(tqClip<.5){ vec3 cd=tqPl+vec3(0.,1.,0.)-tqCam; float cl=length(cd); cd/=cl; float t=dot(vW-tqCam,cd); float d=length(vW-tqCam-cd*t); float k=smoothstep(2.5,2.12,d+.18*sin(atan(vW.x-tqPl.x,vW.y)*3.))*smoothstep(-.3,-.9,t-cl)*smoothstep(.28,.42,vW.y); if(k>.02 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k*1.02) discard; }` : ''}
+      ${o.wall ? `if(tqClip<.5&&tqCut>.5){ vec3 cd=tqPl+vec3(0.,1.,0.)-tqCam; float cl=length(cd); cd/=cl; float t=dot(vW-tqCam,cd); float d=length(vW-tqCam-cd*t); float k=smoothstep(2.5,2.12,d+.18*sin(atan(vW.x-tqPl.x,vW.y)*3.))*smoothstep(-.3,-.9,t-cl)*smoothstep(.28,.42,vW.y); if(k>.02 && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<k*1.02) discard; }` : ''}
       bool scr=vL>31.5; float lay=min(vL,31.); vec4 tA=texture(tqAlb,vec3(vU,scr?0.:lay)), tS=texture(tqSurf,vec3(vU,scr?0.:lay));
       vec3 vcl=pow(vC.rgb,vec3(2.2)); float env=step(15.5,lay); vec3 alb=scr?vec3(.01):mix(vcl*tA.rgb*4.4,tA.rgb*vcl,env);
       float mac=fb(vW.xz*.45+vW.y*.3); alb*=mix(1.,.55+.8*mac,.55*env+.25);
@@ -53,7 +53,7 @@ export function makeMaterial(o: TqOpts): TqMat {
     f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rou;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
     f = f.replace('#include <normal_fragment_maps>', /* glsl */`{
       vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition); vec2 s0=dFdx(vU), s1=dFdy(vU); vec3 N=normal; vec3 a=cross(q1,N), b=cross(N,q0); vec3 T=a*s0.x+b*s1.x, B=a*s0.y+b*s1.y; float det=max(dot(T,T),dot(B,B)); float sc=det==0.?0.:inversesqrt(det);
-      float ns=${o.creature ? '.8' : '1.15'}; normal=normalize(T*(nm.x*sc*ns)+B*(nm.y*sc*ns)+N*sqrt(max(0.,1.-dot(nm,nm)))); }`)
+      float ns=${o.creature ? '.55' : '1.15'}; normal=normalize(T*(nm.x*sc*ns)+B*(nm.y*sc*ns)+N*sqrt(max(0.,1.-dot(nm,nm)))); }`)
     f = f.replace('#include <emissivemap_fragment>', /* glsl */`
       float em=vR.z*8.; if(scr) totalEmissiveRadiance=tqScreen(vL,vU)*em*1.25; else totalEmissiveRadiance=vcl*em*1.6;
       ${o.creature ? `if(oDis>0.){ float dn=fb(vU*9.+vW.xy*3.); totalEmissiveRadiance+=oRim*6.*smoothstep(oDis+.09,oDis,dn)+vec3(1.,.45,.15)*3.*smoothstep(oDis+.05,oDis,dn); }` : ''}`)
@@ -64,7 +64,7 @@ export function makeMaterial(o: TqOpts): TqMat {
         vec3 F0=mix(vec3(.04),diffuseColor.rgb,metalnessFactor); vec3 H=normalize(Ldir+Vw); float r=max(roughnessFactor,.09), a2=r*r*r*r; float nh=max(dot(Nw,H),0.), nv=clamp(dot(Nw,Vw),.05,1.), nL=max(nl,0.); float dd=nh*nh*(a2-1.)+1.; float D=a2/(3.14159*dd*dd+1e-5); float k2=(r+1.)*(r+1.)/8.; float vis=1./((nL*(1.-k2)+k2)*(nv*(1.-k2)+k2)*4.); vec3 F=F0+(1.-F0)*pow(1.-clamp(dot(H,Vw),0.,1.),5.);
         reflectedLight.indirectSpecular+=min(Lc*F*D*vis*nL*2.2,vec3(6.))*foc*ao*hf;
         vec3 R=reflect(-Vw,Nw); vec3 rc=lmc(vW+vec3(R.x,0.,R.z)*(1.2+2.*(1.-r)))*(.35+.65*(1.-r)); reflectedLight.indirectSpecular+=rc*(F0+(max(vec3(1.-r),F0)-F0)*pow(1.-nv,5.))*ao*hf*(.6+.8*metalnessFactor); }
-      ${o.creature ? `{ float ll=.35+.65*clamp(dot(Lc,vec3(.33))*1.4,0.,1.); vec3 Kd=normalize(vec3(.05,.75,.95)), Bd=normalize(vec3(-.62,.5,-.62)); float kd=max(dot(Nw,Kd),0.); reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.97,.93)*kd*.62*ll*ao*(1.-metalnessFactor*.6); vec3 Hk=normalize(Kd+Vw); float rk=max(roughnessFactor,.22); reflectedLight.indirectSpecular+=(vec3(.04)+diffuseColor.rgb*metalnessFactor)*pow(max(dot(Nw,Hk),0.),2./(rk*rk*rk*rk)+1.)*(.25/(rk*rk))*ll*ao; float bk=max(dot(Nw,Bd),0.); reflectedLight.indirectSpecular+=(mix(vec3(.75,.88,1.),normalize(Lc+.05)*1.4,.45))*bk*bk*(1.-.55*max(dot(Nw,Vw),0.))*.85*ll*mix(1.,ao,.5); }
+      ${o.creature ? `{ float ll=.35+.65*clamp(dot(Lc,vec3(.33))*1.4,0.,1.); vec3 Kd=normalize(vec3(.05,.75,.95)), Bd=normalize(vec3(-.62,.5,-.62)); float kd=max(dot(Nw,Kd),0.); reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.97,.93)*kd*.62*ll*ao*(1.-metalnessFactor*.6); vec3 Hk=normalize(Kd+Vw); float rk=max(roughnessFactor,.22); reflectedLight.indirectSpecular+=(vec3(.04)+diffuseColor.rgb*metalnessFactor)*pow(max(dot(Nw,Hk),0.),2./(rk*rk*rk*rk)+1.)*(.25/(rk*rk))*ll*ao; float bk=max(dot(Nw,Bd),0.); reflectedLight.indirectSpecular+=(mix(vec3(.75,.88,1.),normalize(Lc+.05)*1.4,.45))*bk*bk*(1.-.55*max(dot(Nw,Vw),0.))*.42*ll*mix(1.,ao,.5); }
       { float fr=pow(1.-clamp(dot(Nw,Vw),0.,1.),3.2); reflectedLight.indirectSpecular+=(Lc*.9+vec3(.05,.08,.1))*fr*(.4+.6*max(Nw.y,0.))*ao+oRim*fr*1.6; }` : ''}`)
     f = f.replace('#include <aomap_fragment>', `reflectedLight.directDiffuse*=mix(1.,ao,.6); reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(${o.floor ? '.7' : '3.'}))*ao;`)
     f = f.replace('#include <opaque_fragment>', /* glsl */`

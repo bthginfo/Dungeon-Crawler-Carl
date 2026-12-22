@@ -1,5 +1,5 @@
 import { Rng } from './rng'
-import { SET_DECOR } from '../data/decor'
+import { PAL, SET_DECOR } from '../data/decor'
 
 /** World units are metres. One cell = 2 m. Floors float in a shaft; only N and W edges carry walls (camera looks from SE). */
 export const CELL = 2, SUB = 4, SUBSIZE = CELL / SUB
@@ -46,7 +46,7 @@ export class LevelBuilder {
   reach: Uint8Array | null = null
   make(): Level {
     const { spec, rng, L } = this
-    if (spec.hub) this.addRoom(null, 'safe', 11, 9, true)
+    if (spec.hub) this.addRoom(null, 'safe', 10, 8, true)
     else {
       let prev: Room | null = null; const n = spec.main
       for (let i = 0; i < n; i++) {
@@ -63,6 +63,7 @@ export class LevelBuilder {
     for (const r of L.rooms) this.shape(r)
     this.surfaces()
     for (const r of L.rooms) { this.cur = r.id; SET_DECOR[spec.set](this, r) }
+    if (!spec.hub) { const P = PAL[spec.set] ?? PAL[1]; let n = 0; for (let z = 1; z < L.h - 1; z++) for (let x = 1; x < L.w - 1; x++) if (this.at(x, z) === C.Bridge && this.at(x - 1, z) !== C.Bridge && this.at(x, z - 1) !== C.Bridge) { let e = x, f = z; while (this.at(e, z) === C.Bridge) e++; while (this.at(x, f) === C.Bridge) f++; const wx = e - x > f - z; for (let q = wx ? x : z; q < (wx ? e : f); q += 2) { const X = (wx ? q + 1 : x + 1) * CELL, Z = (wx ? z + 1 : q + 1) * CELL; this.light(X, 1.5, Z, n++ % 2 ? P.b : P.a, 5, .85); this.light(X, 3, Z, '#c9dcf0', 6, .5) } } }
     this.bakeNav()
     const s = L.rooms[0]; L.spawn = { x: s.cx, z: s.cz + 1 }
     return L

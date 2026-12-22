@@ -69,16 +69,29 @@ const hub: Decor = (b, r) => {
   const P = PAL[0]; for (const w of b.L.walls) w.layer = w.side === 'N' ? 1 : 2
   const x0 = r.x * CELL, z0 = r.z * CELL, W = r.w * CELL, H = r.h * CELL
   const put = (m: string, x: number, z: number, rot: number, block: number, o: any = {}) => b.prop(m, x0 + x, z0 + z, rot, { block, ...o })
-  put('lift', W / 2, .45, 0, 1.1, { tall: true }); b.poi('lift', x0 + W / 2, z0 + 2.1, 1.6); b.light(x0 + W / 2, 2.3, z0 + 1.6, P.warm, 8, 1.7)
-  put('werkbank', 4, .7, 0, 1.0); b.poi('werkbank', x0 + 4, z0 + 2, 1.5); b.light(x0 + 4, 2.1, z0 + 1.5, P.warm, 6, 1.4)
-  put('u_kiosk', W - 4.6, 1.6, 0, 1.2, { tall: true }); b.poi('kiosk', x0 + W - 4.6, z0 + 3.4, 1.6); b.light(x0 + W - 4.6, 2.3, z0 + 3, P.c, 7, 1.8)
-  put('schminktisch', .5, 6, PI / 2, .9); b.poi('schminktisch', x0 + 1.9, z0 + 6, 1.4); b.light(x0 + 1.4, 1.6, z0 + 6, P.warm, 5, 1.5)
-  put('sofa', 7, 11.5, PI, 1.0); put('oldtv', 7, 8.6, 0, .4); b.light(x0 + 7, 1, z0 + 9.4, P.b, 5, 1.3, { flick: 1 }); put('monitorwall', .8, 10.6, PI / 2, .9); b.poi('monitorwall', x0 + 2.3, z0 + 10.6, 1.4); b.light(x0 + 1.9, 1.5, z0 + 10.6, P.b, 6, 1.5)
-  put('automat', .6, 13.6, PI / 2, .6, { tall: true }); b.light(x0 + 1.6, 1.4, z0 + 13.6, P.warm, 4, 1); put('applause', W - 5, 13.6, -.5, .5); b.light(x0 + W - 5, 2, z0 + 14.2, '#ff3a2a', 6, 1.2)
-  put('flightcase', W - 1.4, 9, 1.3, .6); put('flightcase', W - 1.6, 11, 1.7, .6); put('studiocam', W - 3.4, 15.4, 2.4, .45); put('lampstand', 11.6, 14.6, 2.6, .35); b.light(x0 + 11.4, 2, z0 + 13.6, P.warm, 7, 1.2); put('cabledrum', 3.4, 15.6, .4, .5); put('u_trash', W - 2, 6.6, -.6, .6); put('u_generator', W - 1.7, 13.4, -PI / 2, .9)
-  put('u_poster', 8, 0, 0, 0); put('u_cables', 2, 0, 0, 0); put('u_neon', 15, 0, 0, 0); b.light(x0 + 15, 2, z0 + 1, P.c, 6, 1.4); put('u_pipes', 0, 3, PI / 2, 0); put('u_cables', 0, 9, PI / 2, 0); put('u_poster', 0, 16, PI / 2, 0)
-  b.poi('npc', x0 + 5.6, z0 + 2.4, .6, 'ohm'); b.poi('npc', x0 + W - 4.6, z0 + 2.75, .1, 'pfand'); b.poi('npc', x0 + 12.4, z0 + 7.6, .6, 'glanz'); b.poi('npc', x0 + W - 5.8, z0 + 8.6, .6, 'doc'); b.poi('npc', x0 + 10.4, z0 + 11.8, .6, 'mika')
-  for (const [x, z, c, k] of [[5, 6, '#ffdcb0', 1.2], [12, 6, '#dcecf8', 1.1], [16, 11, '#ffe2c0', 1.1], [7, 13, '#bfe0f5', 1.1], [12, 13, '#cfe4f0', .9]] as [number, number, string, number][]) b.light(x0 + x, 4.2, z0 + z, c, 9, k)
+  const row = (x: number, z: number, n: number, d: number, block: number, tall = false) => { for (let i = 0; i < n; i++) put('_', x + (i - (n - 1) / 2) * d, z, 0, block, { tall }) }
+  const lit = (x: number, y: number, z: number, c: string, rad: number, k: number, o: any = {}) => b.light(x0 + x, y, z0 + z, c, rad, k, o)
+  // north wall: workshop, lift, shop
+  put('werkbank', 3.4, .7, 0, 1.0); b.poi('werkbank', x0 + 3.4, z0 + 2, 1.5); lit(3.4, 2.1, 1.5, P.warm, 5, 1.5); put('h_stack', 1.1, 2.6, .5, .8); put('u_cables', 5.2, 0, 0, 0)
+  put('lift', W / 2, .45, 0, 1.1, { tall: true }); b.poi('lift', x0 + W / 2, z0 + 2.1, 1.6); lit(W / 2, 2.3, 1.6, P.warm, 6, 1.5); put('u_hazard', W / 2, 2.35, 0, 0)
+  put('h_neon13', W / 2 - 2.6, 0, 0, 0); lit(W / 2 - 2.6, 2.2, 1, P.a, 5.5, 2.1); lit(W / 2 - 2.2, 2, .7, P.b, 4, 1.2)
+  put('u_neon', W / 2 + 2.2, 0, 0, 0); lit(W / 2 + 2.2, 2, .9, P.b, 5, 1.7)
+  put('u_kiosk', W - 4, 1.3, 0, 1.0, { tall: true }); row(W - 4, 1.3, 3, .8, .85, true); put('h_counter', W - 4, 3.5, 0, 0); row(W - 4, 3.5, 4, .72, .4); b.poi('kiosk', x0 + W - 4, z0 + 4.9, 1.7); lit(W - 4, 2.3, 2.6, P.a, 6, 1.7); lit(W - 4, .5, 4.4, P.a, 3.5, 1.1); put('u_bin', W - 1.3, 3.9, 0, .35)
+  // west wall: make-up, lockers, control desk
+  put('schminktisch', .5, 5.4, PI / 2, .9); b.poi('schminktisch', x0 + 1.9, z0 + 5.4, 1.4); lit(1.4, 1.6, 5.4, P.warm, 4.5, 1.6); put('h_rack', 1, 7.9, PI / 2, .5); put('_', 1, 7.3, 0, .4); put('_', 1, 8.6, 0, .4)
+  put('monitorwall', .8, 10.6, PI / 2, .9); b.poi('monitorwall', x0 + 2.3, z0 + 10.6, 1.4); lit(1.9, 1.5, 10.6, P.b, 5.5, 1.7); put('automat', .6, 12.9, PI / 2, .6, { tall: true }); lit(1.6, 1.4, 12.9, P.warm, 4, 1.1)
+  put('u_poster', 0, 14.6, PI / 2, 0); lit(1, 1.8, 14.6, P.a, 4, 1); put('u_pipes', 0, 3, PI / 2, 0); put('u_cables', 0, 9, PI / 2, 0)
+  // centre: the stage every candidate starts from
+  put('h_stage', W / 2, 7.6, 0, 0); lit(W / 2, .5, 7.6, P.a, 4.5, 1.1); lit(W / 2, 4, 7.6, '#ffe6c8', 5, 1.7)
+  // lounge
+  put('h_rug', 6.2, 12.2, 0, 0); put('sofa', 6.2, 13.9, PI, 1.0); put('_', 5.5, 13.9, 0, .5); put('_', 6.9, 13.9, 0, .5); put('oldtv', 6.2, 10.6, 0, .4); lit(6.2, 1, 11.4, P.b, 4.5, 1.5, { flick: 1 }); put('h_plant', 4.1, 14.2, 0, .3); put('u_litter', 8.4, 12.8, .4, 0); put('lampstand', 8.9, 14.4, 2.6, .35); lit(8.6, 2, 13.4, P.warm, 5.5, 1.5)
+  // east side: wardrobe, control desk, storage
+  put('h_locker', W - 1.1, 7, -PI / 2, .5); for (const z of [6.2, 7, 7.8]) put('_', W - .9, z, 0, .45, { tall: true }); lit(W - 2.2, 2, 7, '#cfe4f5', 4.5, 1.3)
+  put('h_desk', W - 2.6, 11.4, -.5, .9); put('_', W - 3.3, 11, 0, .55); put('_', W - 1.9, 11.8, 0, .55); lit(W - 3.1, 1.6, 12.2, P.a, 5, 1.6); put('u_generator', W - 1.5, 14.4, -PI / 2, .9); put('u_trash', 11.6, 15, .3, .6)
+  put('applause', 11.2, 14.4, -.5, .5); lit(11.2, 2, 13.8, '#ff3a2a', 4.5, 1.3); put('flightcase', W - 1, 9.6, 1.4, .6); put('flightcase', 13.4, 14.6, .3, .6); put('studiocam', 12.9, 11.8, 2.5, .45); put('cabledrum', 3.1, 14.9, .4, .5)
+  for (const [m, x, z, a] of [['u_floorcable', 5, 4.4, .1], ['u_floorcable', 13.4, 13, -.5], ['u_floorcable', 4, 9.4, 1.2], ['u_grate', 6.8, 5.6, 0], ['u_grate', 14.2, 8.8, 0], ['u_litter', 2.6, 4, .3], ['u_litter', 15.4, 9.6, 1.1], ['u_litter', 14.8, 14.8, 2], ['u_floorcable', 16, 6, 1.5]] as [string, number, number, number][]) put(m, x, z, a, 0)
+  b.poi('npc', x0 + 5, z0 + 2.4, .6, 'ohm'); b.poi('npc', x0 + W - 4, z0 + 2.75, .1, 'pfand'); b.poi('npc', x0 + 12.9, z0 + 6.4, .6, 'glanz'); b.poi('npc', x0 + W - 5.2, z0 + 9.6, .6, 'doc'); b.poi('npc', x0 + 8.6, z0 + 11, .6, 'mika')
+  for (const [x, z, c, k] of [[5, 6, '#bcd2ea', .5], [15, 6, '#b8cfe8', .5], [15, 11, '#c4cfe8', .5], [5, 11, '#b9c8e6', .45], [10, 13, '#b4c6e2', .4]] as [number, number, string, number][]) lit(x, 4.2, z, c, 9, k); void H
 }
 /** recipe for one world: what stands in the middle, on the walls, along them and on the floor */
 type Lit = [col: string, y: number, rad: number, k: number, flick?: boolean]
