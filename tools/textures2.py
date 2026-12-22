@@ -75,4 +75,26 @@ def s5_pipes():
     save('s5_pipes', a, h, .55+.05*f, (1-S(.012, .016, np.minimum(np.abs(yy-.2), np.abs(yy-.7))))*.8)
 def s5_track():
     d, c, fu, fv = grid(2, 2); e = S(.004, .009, d); f = fbm(510); s = scratches(511, 120, (.05, .4)); hexs = .5+.5*np.cos(xx*2*np.pi*32)*np.cos(yy*2*np.pi*32); a = np.broadcast_to(C('#1c2a33'), (N, N, 3))*(1+.1*f+.15*hexs)[..., None]; a = mix(a, C('#7b8288'), (1-e)*.8); a = mix(a, C('#5b6a72'), s*.25); save('s5_track', a, (1-e)*.004, .07+.2*s+.3*(1-e)+.05*f, (1-e)*.8)
-SETS = {k: [globals()[f's{k}_{n}'] for n in ('floor', 'plate', 'wall', 'conc', 'pipes', 'track')] for k in (2, 3, 4, 5)}
+# ---------- 6 Mediathek: tape archive
+def s6_floor():
+    """worn oak blocks laid in pairs, waxed where people walked"""
+    n = 6; u = (xx*n) % 1; v = (yy*n) % 1; ix = np.floor(xx*n); iy = np.floor(yy*n); tn = ((ix+iy) % 2) > .5; p = np.where(tn, u, v); q = np.where(tn, v, u); k = np.floor(p*4); fp = (p*4) % 1; ed = np.minimum(np.minimum(fp, 1-fp)/4, np.minimum(q, 1-q)); e = S(.004, .014, ed); ci = (ix+n*iy)*4+k; r = rnd(61, ci.astype(int)); f = fbm(601); gn = noise(602, 4, 220, .7, .06, 1.); gn2 = noise(603, 4, 220, .7, 1., .06); g = np.where(tn, gn2, gn)
+    a = np.broadcast_to(C('#5e4128'), (N, N, 3))*(1+.42*(r-.5)+.13*g+.06*f)[..., None]; a = mix(a, C('#0d0906'), (1-e)*.92); wear = S(.2, 1., noise(604, 2, 14, 1.3)); a = mix(a, C('#2c2219'), S(.45, 1.1, noise(605, 3, 60, 1.2))*.55); s = scratches(606, 120, (.04, .3)); a = mix(a, C('#8d6e4c'), s*.28); save('s6_floor', a, e*.004+g*.0004+(r-.5)*.0012-s*.0004, .5-.24*wear+.1*r+.2*(1-e)+.14*s)
+def s6_plate():
+    """long runner with a woven border"""
+    f = fbm(607); w = .5+.5*np.cos(xx*2*np.pi*150)*np.cos(yy*2*np.pi*150); u = np.minimum(xx, 1-xx); bd = S(.1, .104, u)*(1-S(.13, .134, u)); dm = (np.abs(((xx*6) % 1)-.5)+np.abs(((yy*6) % 1)-.5)); dia = S(.2, .22, dm)*(1-S(.27, .29, dm))*S(.17, .175, u); a = np.broadcast_to(C('#4e1620'), (N, N, 3))*(.7+.4*w+.1*f)[..., None]; a = mix(a, C('#8f7442')*(.7+.4*w)[..., None], np.clip(bd+dia*.55, 0, 1)); a = mix(a, C('#1a1210'), S(.35, 1.1, noise(608, 2, 40, 1.2))*.6); save('s6_plate', a, w*.0022, .95+0*w)
+def s6_wall():
+    """archive shelves packed with labelled tape spines"""
+    ny = 5; nx = 30; v = (yy*ny) % 1; iy = np.floor(yy*ny); r0 = rnd(62, iy.astype(int)); u0 = (xx+r0*.03); u = (u0*nx) % 1; ix = np.floor(u0*nx) % nx; ci = (ix+nx*iy).astype(int); r = rnd(63, ci); r2 = rnd(64, ci); hgt = .62+.24*r2; board = v > .92; miss = r < .07; v = np.where(board, v, .92-v); sp = S(.03, .08, np.minimum(u, 1-u))*(1-S(hgt-.01, hgt+.01, v))*(1-miss)*(1-board); cs = np.array([C(c) for c in ('#23262b', '#2f3338', '#5b2420', '#23424a', '#6d5a34', '#1b1c20', '#3a4432', '#7d7460')]); col = cs[(r*7.99).astype(int)]; f = fbm(609)
+    a = np.broadcast_to(C('#070605'), (N, N, 3)).copy(); a = mix(a, col*(1+.12*f)[..., None], sp); lab = sp*(np.abs(v-hgt*.55) < hgt*.2)*(np.abs(u-.5) < .33); a = mix(a, C('#bcae8c')*(1+.12*(r2-.5))[..., None], lab*.92); ln = lab*(((v*70) % 1) < .32)*(rnd(65, (ci*7+np.floor(v*70)).astype(int)) > .35); a = mix(a, C('#2a2420'), ln*.8); a = mix(a, C('#4a3522')*(1+.2*noise(610, 3, 200, .7, .06, 1.))[..., None], board*1.); a = mix(a, C('#1b1511'), streaks(611, 3)*.35)
+    save('s6_wall', a, np.where(board, .02, sp*(.011+.005*r2)), np.where(board, .5, .55+.25*lab), 0*sp)
+def s6_conc():
+    """pleated velvet"""
+    n = 14; ph = xx*n+.12*np.sin(yy*2*np.pi*1)+.06*np.sin(yy*2*np.pi*3); w = .5+.5*np.cos(ph*2*np.pi); f = fbm(612); th = noise(613, 60, 460, .4, .3, 1.); a = np.broadcast_to(C('#5b1420'), (N, N, 3))*(.25+.95*w**1.4+.06*f+.05*th)[..., None]; hem = (yy > .955); a = mix(a, C('#8f7442')*(.4+.7*w)[..., None], hem*.9); save('s6_conc', a, w*.03+th*.0004, .9-.12*w)
+def s6_pipes():
+    """backlit film strips on a dark board"""
+    n = 5; u = (xx*n) % 1; ix = np.floor(xx*n); r = rnd(66, ix.astype(int)); y2 = (yy+r) % 1; fr = 6; v = (y2*fr) % 1; iy = np.floor(y2*fr); ci = (ix+n*iy).astype(int); strip = (np.abs(u-.5) < .42); hole = strip*(np.abs(np.abs(u-.5)-.37) < .025)*(np.abs((y2*36) % 1-.5) < .26); im = strip*(np.abs(u-.5) < .3)*(np.abs(v-.5) < .42); f = fbm(614); g = noise(615, 2, 24, 1.3); cs = np.array([C(c) for c in ('#b3814a', '#8c6a42', '#6f8a86', '#a5583c')]); col = cs[(rnd(67, ci)*3.99).astype(int)]; hz = S(-.2, .5, g+(.5-v)*.8+(rnd(68, ci)-.5)*.5)
+    a = np.broadcast_to(C('#15110e'), (N, N, 3))*(1+.12*f)[..., None]; a = mix(a, C('#0a0908'), strip*.95); a = mix(a, col*(.25+.9*hz)[..., None], im); a = mix(a, C('#d9c9a0'), hole*.9); save('s6_pipes', a, strip*.004-hole*.003, .22+.5*(1-strip)+.05*f)
+def s6_track():
+    d, c, fu, fv = grid(4, 4); e = S(.003, .007, d); ch = ((np.floor(xx*4)+np.floor(yy*4)) % 2)[..., None]; f = fbm(616); v, i = vor(617, 700); chip = (rnd(69, i[0] if i.ndim > 2 and i.shape[0] == 2 else i[..., 0] if i.ndim > 2 else i) > .86)*S(.003, .008, v[1]-v[0]); a = np.where(ch > .5, C('#17191c'), C('#8b8270'))*(1+.08*f)[..., None]; a = mix(a, C('#54504a'), chip*.35); a = mix(a, C('#b08a4c'), (1-e)*.9); s = scratches(618, 150, (.04, .3)); save('s6_track', a, -(1-e)*.0006-s*.0003, .12+.25*s+.12*S(.3, 1., noise(619, 2, 30, 1.2)), (1-e)*.9)
+SETS = {k: [globals()[f's{k}_{n}'] for n in ('floor', 'plate', 'wall', 'conc', 'pipes', 'track')] for k in (2, 3, 4, 5, 6)}

@@ -8,6 +8,7 @@ export const PAL: Record<number, { a: string; b: string; c: string; warm: string
   3: { a: '#5affa0', b: '#5ab8ff', c: '#ff5ac0', warm: '#ffc65a', fog: '#07110d', key: '#8fc4b4' },
   4: { a: '#8fe0ff', b: '#ff2f4a', c: '#ffb84a', warm: '#ffcf90', fog: '#0b131c', key: '#9cc0e4' },
   5: { a: '#ff1f3c', b: '#8a5aff', c: '#dfe8ff', warm: '#ff8a7a', fog: '#08080d', key: '#96a0c8' },
+  6: { a: '#ffb454', b: '#3fe0c0', c: '#d8485a', warm: '#ffcf90', fog: '#0e0a07', key: '#b8a98c' },
 }
 const PI = Math.PI
 /** shared set pieces */
@@ -157,4 +158,12 @@ const tower = themed(5, {
   scatter: [['c_barrier', .7, 2.4], ['c_chair', .32, 2, false, true], ['flightcase', .6, 1.4], ['studiocam', .45, 1.2], ['cabledrum', .5, 1], ['c_tank', .6, .8, true], ['u_holo', .55, .8, true], ['oldtv', .38, 1, false, true]],
   floor: [['c_litter', 5], ['u_floorcable', 3], ['u_grate', 2]], base: ['#d8e0f4', '#c4cdec', '#e8e4f0', '#ffd8d0'], accent: [PAL[5].a, PAL[5].b, PAL[5].a], n: [5, 9], k: .95, pipes: .2,
 })
-export const SET_DECOR: Record<number, Decor> = { 0: hub, 1: vorabend, 2: kitchen, 3: garden, 4: mall, 5: tower }
+const archive = themed(6, {
+  big: [{ m: 'a_desk', w: 2.4, hw: 1.05, block: .5, tall: false, lit: ['#ffd9a0', 1.7, 5, 1.4] }, { m: 'a_core', w: 1.6, hw: 1, block: 1.08, tall: true, lit: ['#ffc070', 1.5, 7, 1.9] }, { m: 'a_tvs', w: 2.4, hw: .85, block: .55, tall: true, lit: ['#a8d4ff', 1.2, 6, 1.7, true] }, { m: 'a_projector', w: 1.8, hw: .5, block: .55, tall: true, lit: ['#ffd9a0', 1.5, 6, 1.5] }, { m: 'a_shelf', w: 3, hw: .95, block: .36, tall: true }, { m: 'a_seats', w: 2, hw: 1.05, block: .42, tall: false }],
+  pillar: { m: 'a_tower', block: .68, lit: ['#ffc070', 2.5, 6, 1.3] },
+  wall: [{ m: 'a_screen', w: 2.6, lit: ['#b8d8ff', 1.7, 6, 1.5, true] }, { m: 'a_curtain', w: 3 }, { m: 'a_strips', w: 2.2, lit: ['#ffd9a0', 1.8, 4.5, 1.1] }, { m: 'a_neon', w: 1, lit: ['#ffb870', 2, 5, 1.4, true] }],
+  stand: [{ m: 'a_shelf', w: 4, hw: .95, block: .36, d: .5, tall: true }, { m: 'a_reels', w: 2.4, hw: .8, block: .38, d: .5, tall: true }, { m: 'a_drawers', w: 2, hw: .65, block: .42, d: .5, tall: true }, { m: 'a_lamp', w: 2.2, hw: .2, block: .22, d: .7, tall: true, lit: ['#ffd08a', 1.7, 6, 1.7] }, { m: 'a_ladder', w: 1, hw: .3, block: .3, d: .45, tall: false }, { m: 'a_seats', w: 1.2, hw: 1.05, block: .42, d: .7, tall: false }],
+  scatter: [['a_boxes', .58, 3], ['a_cart', .55, 1.6], ['oldtv', .38, 1.8, false, true], ['crate', .48, 1.4, false, true], ['a_lamp', .22, 1, true], ['flightcase', .6, .7], ['studiocam', .45, .6], ['a_tvs', .75, .7, true]],
+  floor: [['a_litter', 6], ['u_floorcable', 1.6]], base: ['#ffe2b8', '#ffd6a0', '#f0e4d0', '#d8dce0'], accent: [PAL[6].a, PAL[6].b, PAL[6].c], n: [6, 10], k: .92, pipes: .16,
+})
+export const SET_DECOR: Record<number, Decor> = { 0: hub, 1: vorabend, 2: kitchen, 3: garden, 4: mall, 5: tower, 6: archive }

@@ -10,7 +10,7 @@ export interface Prop { m: string; x: number; y: number; z: number; r: number; s
 export interface Light { x: number; y: number; z: number; r: number; g: number; b: number; rad: number; flick?: number; cone?: boolean }
 export interface WallSeg { x: number; z: number; side: 'N' | 'W'; layer: number; room: number }
 /** stage machinery that hurts everyone: train lane, gas burner, acid sprinkler, snow cannon, rotating laser */
-export interface HazSpec { kind: 'zug' | 'gas' | 'spray' | 'wind' | 'laser'; room: number; x: number; z: number; rot: number; len: number; off: number }
+export interface HazSpec { kind: 'zug' | 'gas' | 'spray' | 'wind' | 'laser' | 'magnet'; room: number; x: number; z: number; rot: number; len: number; off: number }
 export interface Level {
   haz: HazSpec[]
   seed: number; set: number; w: number; h: number; cells: Uint8Array; roomOf: Int16Array; rooms: Room[]; props: Prop[]; lights: Light[]; walls: WallSeg[]
@@ -124,6 +124,7 @@ export class LevelBuilder {
     if (set === 1) { const hor = r.w >= r.h, line = hor ? (r.z + rng.int(3, r.h - 3)) * CELL : (r.x + rng.int(3, r.w - 3)) * CELL; hor ? H('zug', (r.x - 1) * CELL, line, Math.PI / 2, (r.w + 2) * CELL) : H('zug', line, (r.z - 1) * CELL, 0, (r.h + 2) * CELL); for (let i = 0; i < (hor ? r.w : r.h); i++) this.prop('z_track', hor ? (r.x + i + .5) * CELL : line, hor ? line : (r.z + i + .5) * CELL, hor ? Math.PI / 2 : 0) }
     else if (set === 2) { const n = r.w * r.h > 48 ? 5 : 4; for (let i = 0; i < n; i++) for (let t = 0; t < 12; t++) { const x = (r.x + rng.int(1, r.w - 2) + .5) * CELL, z = (r.z + rng.int(1, r.h - 2) + .5) * CELL; if (this.free(x, z, 1) && !L.haz.some(h => Math.hypot(h.x - x, h.z - z) < 3.4)) { this.prop('z_burner', x, z); H('gas', x, z, 0, 0, off + i * 1.15); break } } }
     else if (set === 3 || set === 5) { const s = this.spot(r, 1.5); if (s) { this.prop('z_base', s.x, s.z, rng.range(0, 6), { block: .42, tall: false }); H(set === 3 ? 'spray' : 'laser', s.x, s.z, rng.range(0, 6), set === 3 ? 4.6 : 12); this.light(s.x, 1.6, s.z, set === 3 ? '#8dff3a' : '#ff2036', 5, 1) } }
+    else if (set === 6) { const s = this.spot(r, 1.9); if (s) { this.prop('z_magnet', s.x, s.z, rng.range(0, 6), { block: .66, tall: false }); H('magnet', s.x, s.z); this.light(s.x, 1.5, s.z, '#4affd8', 5, 1.2) } }
     else if (set === 4) { const w = L.walls.filter(w => w.room === r.id && (w.side === 'N' ? w.x > r.x + 2 && w.x < r.x + r.w - 2 : w.z > r.z + 2 && w.z < r.z + r.h - 2)); for (let t = 0; t < 10 && w.length; t++) { const k = rng.pick(w), n = k.side === 'N', x = k.x * CELL + (n ? 0 : 1.1), z = k.z * CELL + (n ? 1.1 : 0); if (!this.free(x, z, .75)) continue; const rot = n ? 0 : Math.PI / 2; this.prop('z_cannon', x, z, rot, { block: .7, tall: true }); H('wind', x + Math.sin(rot) * 1, z + Math.cos(rot) * 1, rot, (n ? r.h : r.w) * CELL - 1); this.light(x + Math.sin(rot) * 1.4, 1.4, z + Math.cos(rot) * 1.4, '#8fe0ff', 5, 1.1); break } }
   }
   bakeNav() {

@@ -9,6 +9,7 @@ const SONGS: Record<string, Song> = {
   a3: { bpm: 100, root: 43, ch: [[0, 7, 14, 17], [-3, 4, 9, 14], [5, 9, 12, 16], [-2, 5, 10, 14]], bass: [0, -1, -1, 0, -1, 7, -1, -1, 0, -1, -1, 5, -1, 3, -1, -1], lead: [26, -1, 24, -1, 21, -1, 19, -1, -1, 17, -1, 19, -1, -1, 14, -1], wave: 'triangle', col: 1700 },
   a4: { bpm: 106, root: 42, ch: [[0, 7, 12, 16], [-3, 4, 9, 12], [-7, 5, 9, 12], [-5, 2, 7, 11]], bass: [0, -1, 0, -1, 7, -1, 0, -1, 0, -1, 0, -1, 5, -1, 4, -1], lead: [28, -1, 28, -1, 31, -1, 24, -1, 26, -1, -1, 28, -1, -1, 23, -1], wave: 'sine', col: 2200 },
   a5: { bpm: 128, root: 37, ch: [[0, 7, 12, 15], [1, 8, 13, 17], [-4, 3, 8, 12], [-2, 5, 10, 13]], bass: [0, 0, 12, 0, 0, 10, 0, 12, 0, 0, 12, 0, 1, 0, 13, 1], lead: [27, 24, -1, 31, -1, 27, -1, 24, 25, -1, 29, -1, 25, -1, 20, -1], wave: 'sawtooth', col: 1500 },
+  a6: { bpm: 90, root: 41, ch: [[0, 7, 11, 14], [-3, 4, 9, 12], [2, 5, 9, 14], [-5, 2, 7, 11]], bass: [0, -1, -1, -1, 7, -1, 0, -1, -1, 0, -1, -1, 4, -1, -1, 2], lead: [23, -1, -1, 26, -1, 24, -1, -1, 19, -1, -1, 21, -1, -1, 16, -1], wave: 'triangle', col: 1150 },
 }
 export class Sound {
   c: AudioContext | null = null; out!: GainNode; sfx!: GainNode; mus!: GainNode; duck!: GainNode; rev!: ConvolverNode; nb!: AudioBuffer; song: Song = SONGS.hub; key = 'hub'; next = 0; step = 0; heat = 0; heatT = 0; timer = 0; vol = { m: .55, s: .8 }; last: Record<string, number> = {}; boss = false; lp!: BiquadFilterNode; amb: GainNode | null = null; muted = false
