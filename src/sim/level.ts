@@ -30,7 +30,21 @@ export class LevelBuilder {
   light(x: number, y: number, z: number, col: string, rad: number, k = 1, o: Partial<Light> = {}) { const [r, g, b] = hex(col); this.L.lights.push({ x, y, z, r: r * k, g: g * k, b: b * k, rad, ...o }) }
   cur = 0
 
+  /** builds until every room and point of interest can be reached on foot */
   build(): Level {
+    if (this.spec.hub) return this.make(); let b: LevelBuilder = this
+    for (let t = 1; ; t++) { let ok = false; try { b.make(); ok = b.connected() } catch { ok = false } if (ok || t > 40) return b.L; b = new LevelBuilder({ ...this.spec, seed: this.spec.seed + t * 7919 }) }
+  }
+  connected() {
+    const { L } = this, W = L.nw, seen = new Uint8Array(W * L.nh), q: number[] = [], R = .42
+    const open = (i: number) => { const x = (i % W + .5) * SUBSIZE, z = (Math.floor(i / W) + .5) * SUBSIZE; if (L.nav[i]) return false; for (let a = 0; a < 6; a++) if (blocked(L, x + Math.cos(a * Math.PI / 3) * R, z + Math.sin(a * Math.PI / 3) * R)) return false; return true }
+    const s = Math.floor(L.spawn.z / SUBSIZE) * W + Math.floor(L.spawn.x / SUBSIZE); if (!open(s)) return false; seen[s] = 1; q.push(s); for (let k = 0; k < q.length; k++) for (const o of [1, -1, W, -W]) { const j = q[k] + o; if (!seen[j] && open(j)) { seen[j] = 1; q.push(j) } }
+    for (const r of L.rooms) { let n = 0, a = 0; for (let z = r.z * SUB; z < (r.z + r.h) * SUB; z++) for (let x = r.x * SUB; x < (r.x + r.w) * SUB; x++) { const i = z * W + x; if (!L.nav[i]) { n++; if (seen[i]) a++ } } if (a < n * .5) return false }
+    for (const p of L.pois) { let ok = false; const k = Math.ceil((p.r + .5) / SUBSIZE), X = Math.floor(p.x / SUBSIZE), Z = Math.floor(p.z / SUBSIZE); for (let j = -k; j <= k && !ok; j++) for (let i = -k; i <= k; i++) if (seen[(Z + j) * W + X + i] && Math.hypot(i, j) * SUBSIZE < p.r + .4) { ok = true; break } if (!ok) return false }
+    this.reach = seen; return true
+  }
+  reach: Uint8Array | null = null
+  make(): Level {
     const { spec, rng, L } = this
     if (spec.hub) this.addRoom(null, 'safe', 11, 9, true)
     else {

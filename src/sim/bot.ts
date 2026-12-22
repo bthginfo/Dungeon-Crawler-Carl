@@ -1,0 +1,43 @@
+/** Synthetic player. Skill 0..1 controls reaction to telegraphs, aim and skill use. Used for balancing and browser smoke tests. */
+import type { Sim } from './game'
+import { SUBSIZE } from './level'
+import { noInput, type Input, type Poi } from './types'
+import { itemPower, SLOTS, baseById, type Item } from '../data/items'
+import { canLearn, slotFor, talentPoints, type Profile } from './profile'
+import { TALENTS } from '../data/talents'
+import { skillById } from '../data/skills'
+export class Bot {
+  path: Int16Array = new Int16Array(0); dist = new Int32Array(0); goal = ''; reT = 0; wob = 0; dodged = new Set<number>(); stuck = 0; lx = 0; lz = 0; detour = 0; da = 0; idle = 0
+  constructor(public s: Sim, public skill = .6, public branch = 0) { }
+  field(tx: number, tz: number) { const s = this.s, L = s.L, W = L.nw, N = W * L.nh, D = this.dist.length === N ? this.dist : (this.dist = new Int32Array(N)); D.fill(1e9); const q = new Int32Array(N); let a = 0, b = 0; const st = Math.floor(tz / SUBSIZE) * W + Math.floor(tx / SUBSIZE); D[st] = 0; q[b++] = st; while (a < b) { const i = q[a++]; for (const o of [1, -1, W, -W]) { const j = i + o; if (j < 0 || j >= N || D[j] < 1e9 || L.nav[j]) continue; const near = L.nav[j + 1] || L.nav[j - 1] || L.nav[j + W] || L.nav[j - W]; D[j] = D[i] + (near ? 3 : 1); q[b++] = j } } }
+  dir(x: number, z: number): [number, number] { const W = this.s.L.nw, X = Math.floor(x / SUBSIZE), Z = Math.floor(z / SUBSIZE); let bx = 0, bz = 0, bd = this.dist[Z * W + X]; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const v = this.dist[(Z + j) * W + X + i]; if (v >= 1e9 || (i && j && (this.dist[Z * W + X + i] >= 1e9 || this.dist[(Z + j) * W + X] >= 1e9))) continue; if (v < bd) { bd = v; bx = i; bz = j } } return [bx, bz] }
+  think(dt: number): Input {
+    const s = this.s, P = s.P, I = noInput(), rng = s.rng; if (P.dead || s.done) return I
+    if (s.offer) { s.takeBoon(s.offer[rng.int(0, s.offer.length - 1)], s.pois.find(p => p.type === 'shrine' && !p.used && Math.hypot(p.x - P.x, p.z - P.z) < p.r + 1.5)?.id) }
+    const foe = s.closest(P.x, P.z, 13); const melee = s.p.cls !== 'resonanz'
+    if (P.hp < s.S.maxHp * .4) I.pot = true
+    if (foe) {
+      const dx = foe.x - P.x, dz = foe.z - P.z, d = Math.hypot(dx, dz) - foe.r, a = Math.atan2(dx, dz); I.aim = a + (rng.next() - .5) * (1 - this.skill) * .5; I.ax = foe.x; I.az = foe.z; const see = s.los(P.x, P.z, foe.x, foe.z)
+      const want = melee ? 1.4 : 6; if (!see || d > want + .4) { if (see && d < 6) { I.mx = dx; I.mz = dz } else { if ((this.reT -= dt) <= 0) { this.reT = .4; this.goal = 'foe'; this.field(foe.x, foe.z) } [I.mx, I.mz] = this.dir(P.x, P.z) } } else if (!melee && d < 3.5) { I.mx = -dx; I.mz = -dz } else { const o = Math.sin(s.time * 1.3) > 0 ? 1 : -1; I.mx = dz * o * .6; I.mz = -dx * o * .6 }
+      I.atk = see && d < (melee ? 2 : 10); if (rng.chance(dt * (1 + this.skill * 5)) && see) { const n = s.near(P.x, P.z, 4.5).length; for (let i = 0; i < 4; i++) { const id = s.p.slots[i]; if (!id) continue; const k = skillById[id]; if (!s.ready(k)) continue; if (k.kind === 'nova' && d > k.r!) continue; if (k.kind === 'rewind' && P.hp > s.S.maxHp * .5) continue; if ((k.kind === 'spin') && d > 3) continue; I.sk[i] = true; break } if (P.ult >= 100 && (n > 3 || s.boss)) I.ult = true }
+      // read telegraphs
+      for (const t of s.teles) { if (!t.mob || t.t < .18 + (1 - this.skill) * .3) continue; const tx = P.x - t.x, tz = P.z - t.z, q = Math.hypot(tx, tz); let inn = false, ex = 0, ez = 0; if (t.shape === 'circle') { inn = q < t.r + .4; ex = tx || 1; ez = tz } else if (t.shape === 'cone') { inn = q < t.r + .4 && Math.abs(Math.atan2(Math.sin(Math.atan2(tx, tz) - t.rot), Math.cos(Math.atan2(tx, tz) - t.rot))) < t.arc / 2 + .2; ex = tx || .1; ez = tz } else { const f = tx * Math.sin(t.rot) + tz * Math.cos(t.rot), g = tx * Math.cos(t.rot) - tz * Math.sin(t.rot); inn = f > -.5 && f < t.r + .5 && Math.abs(g) < t.w / 2 + .5; const o = g >= 0 ? 1 : -1; ex = Math.cos(t.rot) * o; ez = -Math.sin(t.rot) * o } if (!inn) continue; if (!this.dodged.has(t.id)) { this.dodged.add(t.id); (t as any).see = rng.chance(.25 + this.skill * .7) } if (!(t as any).see) continue; const l = Math.hypot(ex, ez) || 1; I.mx = ex / l; I.mz = ez / l; I.atk = false; if (t.dur - t.t < .22) I.dodge = true; break }
+      for (const z of s.zones) if (z.mob && Math.hypot(z.x - P.x, z.z - P.z) < z.r + .2 && rng.chance(this.skill)) { I.mx = P.x - z.x || 1; I.mz = P.z - z.z; break }
+      return I
+    }
+    // explore: nearest unopened reward, unvisited room, exit
+    if ((this.reT -= dt) <= 0) {
+      this.reT = .7; let g: Poi | null = null, bd = 1e9; this.field(P.x, P.z); const W = s.L.nw, dd = (x: number, z: number) => this.dist[Math.floor(z / SUBSIZE) * W + Math.floor(x / SUBSIZE)]; let gx = 0, gz = 0, kind = ''
+      for (const p of s.pois) { if (p.used || p.type === 'exit') continue; let d = dd(p.x, p.z); if (d >= 1e9) for (const o of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) d = Math.min(d, dd(p.x + o[0], p.z + o[1])); if (s.roomSt[p.room] === 0) d += 25; if (d < bd) { bd = d; g = p; gx = p.x; gz = p.z; kind = 'poi' } }
+      for (const r of s.L.rooms) if (!s.roomSt[r.id]) { let d = dd(r.cx, r.cz) + (r.kind === 'boss' ? 400 : 0) + (r.kind === 'exit' ? 200 : 0), x = r.cx, z = r.cz; if (d >= 1e9) for (let i = 0; i < 30 && d >= 1e9; i++) { x = (r.x + rng.range(.5, r.w - .5)) * 2; z = (r.z + rng.range(.5, r.h - .5)) * 2; d = dd(x, z) } if (d < bd) { bd = d; g = null; gx = x; gz = z; kind = 'room' } }
+      if (!kind) { const e = s.pois.find(p => p.type === 'exit' && !p.used); if (e) { gx = e.x; gz = e.z; kind = 'exit' } }
+      if (!kind) { const m = s.mobs.find(m => s.alive(m)); if (m) { gx = m.x; gz = m.z; kind = 'mob' } } this.goal = kind; const f = [gx, gz]; for (let i = 0; i < 30 && s.solid(f[0], f[1]); i++) { f[0] = gx + rng.range(-2, 2); f[1] = gz + rng.range(-2, 2) } this.field(f[0], f[1]); void g }
+    [I.mx, I.mz] = this.dir(P.x, P.z); if (P.use && s.tick % 10 === 0) I.use = true
+    if (Math.hypot(P.x - this.lx, P.z - this.lz) < .02) { this.stuck += dt } else this.stuck = 0; this.lx = P.x; this.lz = P.z; if (this.stuck > .5) { this.detour = .5; this.da = rng.range(0, 6.28); this.stuck = 0 } if (this.detour > 0) { this.detour -= dt; I.mx = Math.sin(this.da); I.mz = Math.cos(this.da); if (rng.chance(.1)) I.atk = true }
+    return I
+  }
+}
+export function autoGear(p: Profile, loot: Item[], branch = 0) {
+  for (const it of [...loot, ...p.bag]) { const kind = baseById[it.base].slot, sl = slotFor(p, it, kind); const cur = p.equip[sl]; if (!cur || itemPower(it) > itemPower(cur)) p.equip[sl] = it }
+  p.bag = []; for (const s of SLOTS) { const i = p.equip[s.id]; void i } let g = 60; while (talentPoints(p) > 0 && g--) { const t = TALENTS[p.cls].filter(t => canLearn(p, t.id)).sort((a, b) => (b.b === branch ? 10 : 0) + b.row + (b.flag ? .5 : 0) - ((a.b === branch ? 10 : 0) + a.row + (a.flag ? .5 : 0)))[0]; if (!t) break; p.talents[t.id] = (p.talents[t.id] ?? 0) + 1 }
+}
