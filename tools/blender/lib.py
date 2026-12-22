@@ -30,7 +30,8 @@ class M:
 def rotm(r): return Euler(r, 'XYZ').to_matrix()
 
 class Model:
-    def __init__(s, name, bones=None, ground=True, aodist=.6, aostr=.85):
+    def __init__(s, name, bones=None, ground=True, aodist=.6, aostr=.85, lod=1.):
+        s.lod = lod
         s.name, s.parts, s.ground, s.aodist, s.aostr = name, [], ground, aodist, aostr
         s.bones = [('root', None, (0, 0, 0))]
         for b in (bones or []): s.bones.append(b)
@@ -78,6 +79,7 @@ class Model:
         return s
     # ---- primitives
     def box(s, loc, size, mat, bone='root', rot=(0, 0, 0), bevel=.02, seg=2, top=(1, 1), mirror=False, shift=(0, 0), angle=40):
+        if s.lod < .7: seg = 1
         bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
         for v in bm.verts:
             if v.co.z > 0: v.co.x = v.co.x*top[0]+shift[0]; v.co.y = v.co.y*top[1]+shift[1]
@@ -85,23 +87,27 @@ class Model:
         if bevel: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bevel*BEV[0], min(size)*.45), segments=seg, profile=.6, affect='EDGES', clamp_overlap=True)
         return s.add(bm, mat, bone, loc, rot, mirror=mirror, angle=angle)
     def cyl(s, loc, r, h, mat, bone='root', rot=(0, 0, 0), r2=None, sides=16, bevel=.015, seg=2, scale=(1, 1, 1), mirror=False, angle=40):
+        sides = max(6, int(sides*s.lod)) if s.lod < 1 else sides; seg = 1 if s.lod < .7 else seg
         bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=r, radius2=r if r2 is None else r2, depth=h)
         if bevel:
             es = [e for e in bm.edges if len(e.link_faces) == 2 and any(len(f.verts) > 4 for f in e.link_faces)]
             bmesh.ops.bevel(bm, geom=es, offset=min(bevel, h*.4, r*.5), segments=seg, profile=.6, affect='EDGES', clamp_overlap=True)
         return s.add(bm, mat, bone, loc, rot, scale, mirror=mirror, angle=angle)
     def ball(s, loc, r, mat, bone='root', scale=(1, 1, 1), rot=(0, 0, 0), seg=16, mirror=False, cut=None):
+        seg = max(8, int(seg*s.lod)) if s.lod < 1 else seg
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(6, seg*5//8), radius=r)
         if cut is not None:
             bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], plane_co=(0, 0, cut*r), plane_no=(0, 0, 1), clear_inner=True)
             bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary])
         return s.add(bm, mat, bone, loc, rot, scale, mirror=mirror, angle=50)
     def torus(s, loc, r, r2, mat, bone='root', rot=(0, 0, 0), sides=20, tsides=8, arc=1., scale=(1, 1, 1), mirror=False):
+        sides, tsides = (max(8, int(sides*s.lod)), max(5, int(tsides*s.lod))) if s.lod < 1 else (sides, tsides)
         n = max(4, int(sides*arc)); pts = [(r*math.cos(2*PI*arc*i/n), r*math.sin(2*PI*arc*i/n), 0) for i in range(n+1)]
         bm = _tube(pts, [r2]*(n+1), tsides, closed=arc >= 1, smooth=0)
         return s.add(bm, mat, bone, loc, rot, scale, mirror=mirror, angle=60)
     def tube(s, pts, rad, mat, bone='root', sides=12, smooth=2, bones=None, mirror=False, round_=True, angle=60, wr=0., blend=.18, loc=(0, 0, 0), rot=(0, 0, 0)):
         """Loft through pts with radii (number or (rx,ry)). bones=[(name,t),...] skins it along its length."""
+        if s.lod < 1: sides, smooth = max(6, int(sides*s.lod)), int(round(smooth*s.lod))
         bm = _tube(pts, rad, sides, smooth=smooth, round_=round_, wr=wr, seed=len(s.parts))
         w = None
         if bones:
@@ -126,6 +132,7 @@ class Model:
         return s.add(bm, mat, bone, loc, rot, mirror=mirror, angle=angle, weights=w)
     def shell(s, p0, p1, r0, r1, a0, a1, mat, bone='root', th=.018, cut=.25, bulge=.0, nu=10, nv=5, mirror=False, weights=None, a2=None):
         """Armour plate hugging an elliptical limb from p0 to p1. Angles: 0 = front (-Y), + = towards +X (degrees)."""
+        if s.lod < 1: nu, nv = max(3, int(nu*s.lod)), max(2, int(round(nv*s.lod)))
         p0, p1 = np.array(p0, float), np.array(p1, float); r0 = r0 if hasattr(r0, '__len__') else (r0, r0); r1 = r1 if hasattr(r1, '__len__') else (r1, r1); bm = bmesh.new(); L = []
         a0_, a1_ = (a0, a1) if a2 is None else a2
         for lay, (off, ins) in enumerate(((0, 0), (th*.62, 0), (th, .035))):

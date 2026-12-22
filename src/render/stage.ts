@@ -41,8 +41,11 @@ export class Stage {
     this.bloom = new BloomEffect({ mipmapBlur: true, luminanceThreshold: .95, luminanceSmoothing: .35, intensity: q > 1 ? 1.05 : .8, radius: .74, levels: q > 1 ? 7 : 5 } as any); this.grade = new Grade(q)
     c.addPass(new EffectPass(this.cam, this.bloom)); c.addPass(new EffectPass(this.cam, this.grade)); if (q > 1) c.addPass(new EffectPass(this.cam, new SMAAEffect({ preset: q > 2 ? SMAAPreset.HIGH : SMAAPreset.MEDIUM })))
   }
-  resize(w: number, h: number, dpr: number) {
-    this.w = w; this.h = h; const cap = this.q > 2 ? 2 : this.q > 1 ? 1.5 : 1.25; const p = Math.min(dpr, cap) * this.scale; this.r.setPixelRatio(p); this.composer.setSize(w, h); this.cam.aspect = w / h; this.cam.fov = this.baseFov(); this.cam.updateProjectionMatrix()
+  dpr = 1; dirty = false
+  /** Only records the new size. The canvas is resized right before the next draw, because resizing clears it and would flash black. */
+  resize(w: number, h: number, dpr: number) { this.w = w; this.h = h; this.dpr = dpr; this.dirty = true; this.cam.aspect = w / h; this.cam.fov = this.baseFov(); this.cam.updateProjectionMatrix() }
+  private applySize() {
+    this.dirty = false; const { w, h, dpr } = this, cap = this.q > 2 ? 2 : this.q > 1 ? 1.5 : 1.25; const p = Math.min(dpr, cap) * this.scale; this.r.setPixelRatio(p); this.composer.setSize(w, h)
     G.tqRes.value.set(Math.floor(w * p), Math.floor(h * p)); this.refl?.dispose(); this.refl = null
     if (this.q > 1) { const k = this.q > 2 ? .5 : .35; this.refl = new THREE.WebGLRenderTarget(Math.floor(w * p * k), Math.floor(h * p * k), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); G.tqRefl.value = this.refl.texture; G.tqReflOn.value = 1 } else G.tqReflOn.value = 0
   }
@@ -68,5 +71,5 @@ export class Stage {
     m.layers.set(0); const gl = this.r.getContext(); const cam = G.tqCam.value.clone(); G.tqCam.value.copy(m.position); G.tqReflOn.value = 0; G.tqClip.value = 1
     this.r.setRenderTarget(this.refl); this.r.setClearColor(0x000000, 1); this.r.clear(); const fr = gl.frontFace.bind(gl); (gl as any).frontFace = (d: number) => fr(d === gl.CW ? gl.CCW : gl.CW); const S = this.r.state as any; S.setFlipSided(true); S.setFlipSided(false); this.r.render(this.scene, m); delete (gl as any).frontFace; S.setFlipSided(true); S.setFlipSided(false); this.r.setRenderTarget(null); G.tqCam.value.copy(cam); G.tqReflOn.value = 1; G.tqClip.value = 0
   }
-  render(dt: number) { this.time += dt; G.tqTime.value = this.time; this.grade.uniforms.get('tm')!.value = this.time % 10; this.r.info.reset(); this.r.shadowMap.needsUpdate = true; this.composer.render(dt); this.renderReflection() }
+  render(dt: number) { this.time += dt; if (this.dirty) { this.applySize(); this.renderReflection() } G.tqTime.value = this.time; this.grade.uniforms.get('tm')!.value = this.time % 10; this.r.info.reset(); this.r.shadowMap.needsUpdate = true; this.composer.render(dt); this.renderReflection() }
 }

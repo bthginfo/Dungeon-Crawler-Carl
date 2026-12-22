@@ -34,14 +34,14 @@ def kabelratte():
     for s_, x in (('L', 1), ('R', -1)): B += [('fl'+s_, 'body', (x*.12, -.17, .23)), ('bl'+s_, 'body', (x*.13, .2, .24))]
     m = Model('kabelratte', B); fur = M('#3a3a40', .7, col2='#26262b', wear=.5, layer='rubber', t=3)
     m.blob([((0, -.16, .27), (.12, .15, .12)), ((0, .08, .29), (.145, .2, .145)), ((0, .24, .26), (.11, .12, .11))], fur, 'body', voxel=.025, ratio=.4)
-    for i, c in enumerate(('#d6413a', '#e0a02e', '#3aa7b5', '#d6413a', '#7c8791')):
+    for i, c in enumerate(('#7a2320', '#8a6420', '#2b5a63', '#3a3d44', '#565d66')):
         x = -.09+.045*i; m.tube([(x*.6, -.27, .32), (x*1.1, -.1, .405-abs(x)*.5), (x*1.35, .1, .44-abs(x)*.6), (x*.8, .31, .33)], [.02, .024, .026, .014], M(c, .5, wear=.3), 'body', sides=8, smooth=3)
     for i in range(3): m.torus((0, -.06+.14*i, .29), .143-.01*abs(i-1), .012, IRON, 'body', rot=(PI/2, 0, 0), sides=18, tsides=6)
     m.blob([((0, -.28, .28), (.09, .1, .09)), ((0, -.4, .255), (.07, .1, .065))], fur, 'head', voxel=.018, ratio=.45)
     m.cyl((0, -.5, .25), .055, .07, M('#e8dcc2', .5), 'head', rot=(PI/2, 0, 0), sides=14, bevel=.012)
     for x in (.024, -.024): m.cyl((x, -.56, .252), .009, .08, STEEL, 'head', rot=(PI/2, 0, 0), sides=8, bevel=.003)
     for x in (1, -1):
-        m.ball((x*.058, -.375, .312), .021, RED, 'head', seg=10); m.lathe((x*.085, -.26, .36), [(.012, -.02), (.055, .012), (.048, .016), (.01, -.008)], M('#d98f86', .6), 'head', rot=(.9, x*.5, 0), sides=12)
+        m.ball((x*.058, -.375, .312), .021, RED, 'head', seg=10); m.lathe((x*.085, -.26, .36), [(.012, -.02), (.055, .012), (.048, .016), (.01, -.008)], GUN, 'head', rot=(.9, x*.5, 0), sides=12)
     for b, y in (('fl', -.17), ('bl', .2)):
         m.tube([(.11, y, .24), (.155, y+(.03 if b == 'bl' else -.01), .15), (.14, y-.03, .05)], [.05 if b == 'bl' else .038, .032, .02], fur, b+'L', sides=9, mirror=True); m.blob([((.14, y-.055, .022), (.03, .052, .02))], IRON, b+'L', voxel=.014, ratio=.5, mirror=True)
     m.tube([(0, .3, .27), (.02, .58, .24), (-.02, .86, .2), (.03, 1.12, .2)], [.03, .022, .018, .014], RUBBER, sides=8, smooth=3, bones=[('tail1', 0), ('tail2', .35), ('tail3', .68)], blend=.3); m.box((.03, 1.17, .2), (.05, .07, .035), M('#e8dcc2', .5), 'tail3', bevel=.01)
@@ -88,24 +88,30 @@ def scheinwerfer():
     return m.build()
 
 def kontrolleur():
-    """Ticket inspector: hulking brute with ticket punch arm."""
-    B = biped(2.25, sh=.42, hip=.17, arm=(.42, .42), leg=(.42, .4), foot=.1, neck=.26); j = J(B); m = Model('kontrolleur', B, aodist=.45)
-    un = M('#2c3f63', .75, col2='#1a2540', wear=.5); sk = M('#a3a898', .6, col2='#7c8274', wear=.1, layer='skin', t=3); go = BRASS; bt = M('#1d1b22', .4, wear=.7)
-    h, k, f = j['legL'], j['shinL'], j['footL']; m.tube([(h[0], 0, h[2]+.05), (h[0]+.01, 0, k[2]), (h[0], 0, .16)], [(.15, .16), (.125, .13), (.11, .12)], un, sides=14, bones=[('legL', 0), ('shinL', .5)], mirror=True)
-    m.blob([((h[0], 0, .1), (.11, .13, .1)), ((h[0]+.01, -.14, .07), (.11, .14, .07))], bt, 'footL', voxel=.025, ratio=.4, mirror=True)
-    m.blob([((0, -.03, 1.1), (.3, .27, .25)), ((0, -.02, 1.45), (.36, .27, .3)), ((.2, .03, 1.72), (.2, .19, .16)), ((-.2, .03, 1.72), (.2, .19, .16)), ((0, .08, 1.8), (.2, .16, .14))], un, 'chest', voxel=.04, ratio=.35, weights=lambda p: (m.bi['chest'], m.bi['hips'], float(np.clip((1.35-p[2])/.4, 0, 1))))
-    m.torus((0, -.02, 1.08), .285, .035, bt, 'hips', sides=26, tsides=8, scale=(1.03, .93, 1.3)); m.box((0, -.3, 1.08), (.12, .03, .09), go, 'hips', bevel=.012)
-    for i in range(4): m.lathe((.06, -.29+.02*abs(i-1.2), 1.25+.13*i), [(.024, 0), (.02, .012), (0, .016)], go, 'chest', rot=(PI/2, 0, 0), sides=12); m.lathe((-.06, -.29+.02*abs(i-1.2), 1.25+.13*i), [(.024, 0), (.02, .012), (0, .016)], go, 'chest', rot=(PI/2, 0, 0), sides=12)
-    m.tube([(.33, -.12, 1.72), (.12, -.28, 1.5), (-.12, -.29, 1.3), (-.3, -.17, 1.12)], [(.035, .015)]*4, bt, 'chest', sides=8, smooth=3)
-    a, e, w = j['armL'], j['foreL'], j['handL']; m.tube([(a[0]-.08, 0, a[2]+.04), (a[0]+.03, 0, a[2]-.05), (a[0]+.05, 0, e[2]+.05), (a[0]+.04, -.01, w[2]+.06)], [.13, .16, .125, .105], un, sides=14, bones=[('armL', 0), ('foreL', .55)], mirror=True)
-    for x in (1, -1): m.lathe((x*(a[0]+.03), 0, a[2]+.09), [(.15, -.02), (.14, .02), (.08, .05), (0, .055)], M('#a4262e', .6, wear=.4), 'arm'+('L' if x > 0 else 'R'), rot=(0, x*.35, 0), sides=16, scale=(1, 1.1, 1)); m.torus((x*(a[0]+.03), 0, a[2]+.075), .148, .016, go, 'arm'+('L' if x > 0 else 'R'), rot=(0, x*.35, 0), sides=20, tsides=6, scale=(1, 1.1, 1))
-    m.blob([((w[0]+.04, 0, w[2]), (.09, .1, .1)), ((w[0]+.03, -.03, w[2]-.1), (.08, .11, .08))], sk, 'handL', voxel=.025, ratio=.4)
-    # punch arm (right)
-    x = -a[0]-.04; m.cyl((x, 0, w[2]+.1), .13, .2, IRON, 'foreR', sides=16, bevel=.02); m.cyl((x, 0, w[2]+.01), .15, .05, go, 'foreR', sides=16, bevel=.01)
-    m.box((x, -.09, w[2]-.16), (.17, .1, .34), STEEL, 'handR', bevel=.03, rot=(-.25, 0, 0), top=(1.1, 1.5)); m.box((x, .1, w[2]-.16), (.17, .09, .34), STEEL, 'handR', bevel=.03, rot=(.3, 0, 0), top=(1.1, 1.5)); m.cyl((x, 0, w[2]-.33), .035, .16, RED, 'handR', rot=(PI/2, 0, 0), sides=10)
-    z = j['head'][2]-.02; m.blob([((0, -.09, z+.13), (.13, .14, .15)), ((0, -.14, z+.03), (.14, .13, .09)), ((0, -.24, z+.1), (.04, .05, .045))], sk, 'head', voxel=.022, ratio=.45)
-    for q in (1, -1): m.ball((q*.055, -.215, z+.155), .021, AMB, 'head', seg=10); m.tube([(0, -.25, z+.055), (q*.07, -.26, z+.05), (q*.14, -.22, z+.1)], [.028, .026, .006], M('#d8d2c4', .8), 'head', sides=7, smooth=2); m.tube([(q*.075, -.22, z-.0), (q*.085, -.265, z+.045)], [.02, .003], M('#efe6cf', .4), 'head', sides=6, smooth=0)
-    m.lathe((0, -.05, z+.27), [(.155, -.06), (.16, 0), (.2, .06), (.19, .1), (.1, .12), (0, .12)], un, 'head', sides=22, rot=(.08, 0, 0)); m.torus((0, -.05, z+.235), .16, .018, M('#a4262e', .6), 'head', sides=22, tsides=6, scale=(1, 1, 1.4)); m.box((0, -.21, z+.215), (.24, .16, .02), bt, 'head', bevel=.01, rot=(.35, 0, 0)); m.lathe((0, -.235, z+.3), [(.035, 0), (.03, .012), (0, .018)], go, 'head', rot=(PI/2, 0, 0), sides=8)
+    """Ticket inspector: riot-armoured enforcer with a hydraulic punch where the right hand was."""
+    B = biped(2.2, sh=.33, hip=.15, arm=(.4, .38), leg=(.54, .52), foot=.095, neck=.27); j = J(B); m = Model('kontrolleur', B, aodist=.4, lod=.6)
+    un = M('#23272d', .85, col2='#15181c', layer='fabric', t=4); ar = M('#2d3b52', .5, .3, wear=1.1, col2='#1d2737', layer='paint', t=1.6); dk = GUN; am = glow('#ffab2a', 4); hz = M('#b98a1e', .55, .2, wear=1.2, layer='paint', t=1.)
+    legs(m, j, un, LEATHER, 1.5); arms(m, j, un, NYLON, 1.6); torso(m, j, un, 1.62, 1.6); belt(m, j, 1.6, 1.55); cz = j['chest'][2]
+    h, k, f = j['legL'], j['shinL'], j['footL']; a, e, w = j['armL'], j['foreL'], j['handL']
+    # segmented riot cuirass
+    for s_ in (1, -1): m.shell((0, 0, cz-.02), (0, 0, cz+.27), (.3, .225), (.31, .2), 6 if s_ > 0 else -74, 74 if s_ > 0 else -6, ar, 'chest', th=.035, cut=.3, bulge=.02)
+    m.shell((0, 0, cz-.02), (0, 0, cz+.25), (.302, .23), (.3, .2), -5, 5, dk, 'chest', th=.03, cut=0, nu=3); m.shell((0, 0, cz-.15), (0, 0, cz+.3), (.29, .21), (.32, .2), 106, 254, ar, 'chest', th=.035, cut=.3)
+    for i in range(3): m.shell((0, 0, cz-.13-.1*i), (0, 0, cz-.045-.1*i), (.262-.004*i, .205), (.275-.004*i, .215), -62, 62, dk if i % 2 else ar, 'spine', th=.024, cut=.25)
+    m.box((.13, -.245, cz+.17), (.12, .025, .05), hz, 'chest', bevel=.006); m.box((-.14, -.25, cz+.14), (.1, .05, .13), dk, 'chest', bevel=.012); m.box((-.14, -.279, cz+.16), (.07, .008, .045), M('#0a2a30', .2, emis=2.2, wear=0, screen=3), 'chest', bevel=.003); m.greeble((0, .235, cz+.1), (.36, .34), 5, [GUN, DARKST], 'chest', depth=(.02, .06), seed=5)
+    # long armoured skirt panels
+    for x in (.2, -.2): m.box((x, -.13, j['hips'][2]-.14), (.17, .035, .3), ar, 'hips', bevel=.015, rot=(-.12, 0, x*.5), top=(1.15, 1)); m.box((x*1.2, .1, j['hips'][2]-.15), (.05, .2, .3), ar, 'hips', bevel=.015, rot=(0, x*-.4, 0))
+    m.shell((h[0], 0, h[2]-.4), (h[0], 0, h[2]-.14), (.135, .15), (.155, .165), -80, 80, ar, 'legL', th=.026, cut=.3, mirror=True); m.box((h[0], -.13, k[2]+.01), (.16, .09, .16), dk, 'shinL', bevel=.03, top=(.8, .7), mirror=True); m.shell((h[0], .01, f[2]+.16), (h[0], .0, k[2]-.07), (.11, .13), (.13, .145), -78, 78, ar, 'shinL', th=.026, cut=.3, mirror=True)
+    # shoulders: stacked plates
+    for i in range(3): m.box((a[0]+.075+.03*i, 0, a[2]+.085-.075*i), (.25-.03*i, .3-.02*i, .035), ar if i != 1 else dk, 'armL', bevel=.013, seg=2, rot=(0, .5+.32*i, 0), top=(.86, .88), mirror=True)
+    m.box((a[0]+.18, 0, a[2]+.0), (.012, .2, .03), hz, 'armL', bevel=.003, rot=(0, 1., 0), mirror=True); m.shell((a[0]+.01, 0, w[2]+.1), (a[0]+.01, 0, e[2]-.05), (.085, .09), (.11, .115), 10, 170, ar, 'foreL', th=.022, cut=.25)
+    # hydraulic ticket punch
+    x = -a[0]-.01; m.cyl((x, 0, w[2]+.14), .125, .26, dk, 'foreR', sides=18, bevel=.02); m.torus((x, 0, w[2]+.24), .128, .016, STEEL, 'foreR', sides=20, tsides=6); m.box((x, -.09, w[2]-.14), (.15, .075, .36), DARKST, 'handR', bevel=.02, rot=(-.2, 0, 0), top=(1.15, 1.6)); m.box((x, .1, w[2]-.14), (.15, .075, .36), DARKST, 'handR', bevel=.02, rot=(.26, 0, 0), top=(1.15, 1.6)); m.cyl((x, -.02, w[2]-.31), .032, .17, REDL, 'handR', rot=(PI/2, 0, 0), sides=10)
+    for y in (-.1, .1): m.cyl((x-.1, y, w[2]+.02), .02, .34, STEEL, 'foreR', sides=8); m.tube([(x-.09, y, w[2]+.2), (x-.17, y*1.5, w[2]+.34), (x-.06, y, e[2]+.1)], [.017]*3, RUBBER, 'foreR', sides=7, smooth=4)
+    # sealed riot helmet with a scan bar
+    z = j['head'][2]; head(m, z, SKIN2, 1.05); c = z+.14; m.blob([((0, .015, c+.05), (.128, .145, .125)), ((0, .04, c-.04), (.118, .11, .1))], ar, 'head', voxel=.016, smooth=5, ratio=.4); m.shell((0, -.005, c-.09), (0, -.005, c+.075), (.122, .14), (.128, .148), -66, 66, VISOR, 'head', th=.012, cut=.15, bulge=.01); m.shell((0, -.008, c+.012), (0, -.008, c+.03), (.132, .154), (.132, .154), -48, 48, am, 'head', th=.008, cut=0)
+    m.box((0, -.12, c-.12), (.15, .09, .08), dk, 'head', bevel=.02, top=(1.1, 1)); m.box((0, -.01, c+.17), (.045, .24, .03), hz, 'head', bevel=.01)
+    for q in (1, -1): m.cyl((q*.128, .01, c-.01), .042, .035, dk, 'head', rot=(0, PI/2, 0), sides=16, bevel=.008); m.cyl((q*.055, -.165, c-.125), .026, .04, DARKST, 'head', rot=(PI/2, 0, 0), sides=12, bevel=.006)
+    m.shell((0, .0, cz+.27), (0, .01, cz+.38), (.2, .17), (.15, .145), 60, 300, dk, 'chest', th=.022, cut=.2)
     return m.build()
 
 def kamera7():

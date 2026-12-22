@@ -2,7 +2,7 @@ import type { Cls } from './skills'
 import type { Rng } from '../sim/rng'
 export type Slot = 'waffe' | 'kopf' | 'torso' | 'haende' | 'fuesse' | 'chip1' | 'chip2' | 'modul'
 export type ItemSlot = 'waffe' | 'kopf' | 'torso' | 'haende' | 'fuesse' | 'chip' | 'modul'
-export const SLOTS: { id: Slot; name: string; kind: ItemSlot }[] = [{ id: 'waffe', name: 'Waffe', kind: 'waffe' }, { id: 'kopf', name: 'Kopf', kind: 'kopf' }, { id: 'torso', name: 'Torso', kind: 'torso' }, { id: 'haende', name: 'Hände', kind: 'haende' }, { id: 'fuesse', name: 'Füße', kind: 'fuesse' }, { id: 'chip1', name: 'Chip I', kind: 'chip' }, { id: 'chip2', name: 'Chip II', kind: 'chip' }, { id: 'modul', name: 'Kameramodul', kind: 'modul' }]
+export const SLOTS: { id: Slot; name: string; kind: ItemSlot }[] = [{ id: 'waffe', name: 'Waffe', kind: 'waffe' }, { id: 'kopf', name: 'Kopf', kind: 'kopf' }, { id: 'torso', name: 'Torso', kind: 'torso' }, { id: 'haende', name: 'Hände', kind: 'haende' }, { id: 'fuesse', name: 'Füße', kind: 'fuesse' }, { id: 'chip1', name: 'Chip I', kind: 'chip' }, { id: 'chip2', name: 'Chip II', kind: 'chip' }, { id: 'modul', name: 'Kamera', kind: 'modul' }]
 export const RARITY = [{ name: 'Ramsch', col: '#9aa4ad', n: 1, m: .85 }, { name: 'Solide', col: '#57d97b', n: 2, m: 1 }, { name: 'Prime', col: '#3fa9ff', n: 3, m: 1.12 }, { name: 'Kult', col: '#d25bff', n: 4, m: 1.27 }, { name: 'Legende', col: '#ffb02e', n: 4, m: 1.45 }]
 export interface Base { id: string; slot: ItemSlot; name: string; model: string; cls?: Cls; min: number; imp: [string, number][]; elem?: string; mod?: string; desc?: string }
 export const BASES: Base[] = [
