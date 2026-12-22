@@ -182,3 +182,4 @@ input[type=text]{font:700 18px var(--body);width:100%;min-height:48px;padding:0 
 .sheet:has(.strip) .eq{grid-template-columns:repeat(8,1fr)}.sheet:has(.strip) .eq .it.empty{font-size:12px}.ban:has(~.coach){top:calc(250px + var(--st))}.hud:has(~.coach) .combo{top:calc(300px + var(--st))}.hud:has(~.coach) .bossb{top:calc(222px + var(--st))}
 @media (max-width:640px){.sheet:has(.strip) .eq{grid-template-columns:repeat(4,1fr)}}@media (max-height:520px){.ban:has(~.coach){top:44%}}
 .toasts{top:calc(270px*var(--u) + var(--st))}.touch .hud~.toasts{top:calc(130px + var(--st))}
+.mis::before{content:"";position:absolute;inset:-14px -40px -18px -18px;background:linear-gradient(100deg,rgba(6,11,16,.72),rgba(6,11,16,.38) 60%,transparent);z-index:-1;pointer-events:none}

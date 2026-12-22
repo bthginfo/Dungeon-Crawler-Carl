@@ -32,7 +32,7 @@ export function makeMaterial(o: TqOpts): TqMat {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, G, { oFlash: m.own.flash, oRim: m.own.rim, oDis: m.own.dis, oTint: m.own.tint })
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 tqC; attribute vec4 tqR; varying vec4 vC; varying vec4 vR; varying vec3 vW; varying vec2 vU; flat varying float vL;`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp4=instanceMatrix*wp4;\n#endif\n vW=(modelMatrix*wp4).xyz; vC=tqC; vR=tqR; vU=uv; vL=floor(tqR.w*255.+.5);`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wp4=instanceMatrix*wp4;\n#endif\n vW=(modelMatrix*wp4).xyz; vC=tqC; vR=tqR; vU=uv; vL=floor(tqR.w*255.+.5);\n#ifdef USE_INSTANCING\n if(vL>34.5&&vL<35.5){ float ih=fract(sin(dot(floor(instanceMatrix[3].xz*2.+.5),vec2(12.9898,78.233)))*43758.5453); vL=ih<.3?35.:ih<.5?34.:ih<.66?40.:ih<.82?39.:ih<.92?41.:42.; }\n#endif\n`)
       .replace('void main() {', 'void main() {')
     let f = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON)
     f = f.replace('#include <map_fragment>', /* glsl */`

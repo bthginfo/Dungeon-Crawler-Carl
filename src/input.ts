@@ -22,7 +22,7 @@ export class Controls {
   world(x: number, y: number): [number, number] { const a = this.st.yaw, s = Math.sin(a), c = Math.cos(a); return [x * c + y * s, -x * s + y * c] }
   pads() {
     const p = navigator.getGamepads?.().find(p => p && p.connected); this.padAim = null; if (!p) return null; const b = p.buttons.map(b => b.pressed || b.value > .4), was = this.padPrev, hit = (i: number) => b[i] && !was[i]; const any = b.some(Boolean) || p.axes.some(a => Math.abs(a) > .35); if (any) this.setDev('pad')
-    const T: Record<number, string> = { 0: 'dodge', 2: 's0', 3: 's1', 1: 's2', 5: 's3', 6: 'ult', 4: 'pot', 12: 'use' }; for (const i in T) if (hit(+i)) { if (this.enabled) this.tap(T[i]) } if (hit(9)) this.onAct('pause'); if (hit(8)) this.onAct('inv'); if (hit(0)) this.onAct('confirm'); if (hit(1) && !this.enabled) this.onAct('back'); this.padPrev = b
+    const T: Record<number, string> = { 0: 'dodge', 2: 's0', 3: 's1', 1: 's2', 5: 's3', 6: 'ult', 4: 'pot', 12: 'use' }; for (const i in T) if (hit(+i)) { if (this.enabled) this.tap(T[i]) } if (hit(9)) this.onAct('pause'); if (hit(8)) this.onAct('inv'); if (hit(13)) this.onAct('plan'); if (hit(0)) this.onAct('confirm'); if (hit(1) && !this.enabled) this.onAct('back'); this.padPrev = b
     let mx = p.axes[0], my = p.axes[1]; const l = Math.hypot(mx, my); if (l < .2) mx = my = 0; const ax = p.axes[2] ?? 0, ay = p.axes[3] ?? 0; if (Math.hypot(ax, ay) > .35) { const [x, z] = this.world(ax, ay); this.padAim = Math.atan2(x, z) } return { mx, my, atk: b[7] }
   }
   sample(px: number, pz: number): Input {
