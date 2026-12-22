@@ -45,7 +45,7 @@ export class Bot {
     // explore: nearest unopened reward, unvisited room, exit
     if ((this.reT -= dt) <= 0) {
       this.reT = .7; let g: Poi | null = null, bd = 1e9; this.field(P.x, P.z); const dd = (x: number, z: number) => this.dist[this.snap(x, z)]; let gx = 0, gz = 0, kind = ''
-      for (const p of s.pois) { if (p.used || p.type === 'exit') continue; let d = dd(p.x, p.z); if (d >= 1e9) for (const o of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) d = Math.min(d, dd(p.x + o[0], p.z + o[1])); if (s.roomSt[p.room] === 0) d += 25; if (d < bd) { bd = d; g = p; gx = p.x; gz = p.z; kind = 'poi' } }
+      for (const p of s.pois) { if (p.used || p.type === 'exit' || (p.tag === 'rad' && s.p.gold < s.wheelCost(p))) continue; let d = dd(p.x, p.z); if (d >= 1e9) for (const o of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) d = Math.min(d, dd(p.x + o[0], p.z + o[1])); if (s.roomSt[p.room] === 0) d += 25; if (d < bd) { bd = d; g = p; gx = p.x; gz = p.z; kind = 'poi' } }
       for (const r of s.L.rooms) if (!s.roomSt[r.id]) { let d = dd(r.cx, r.cz) + (r.kind === 'boss' ? 400 : 0) + (r.kind === 'exit' ? 200 : 0), x = r.cx, z = r.cz; if (d >= 1e9) for (let i = 0; i < 30 && d >= 1e9; i++) { x = (r.x + rng.range(.5, r.w - .5)) * 2; z = (r.z + rng.range(.5, r.h - .5)) * 2; d = dd(x, z) } if (d < bd) { bd = d; g = null; gx = x; gz = z; kind = 'room' } }
       if (kind !== 'room' && s.L.rooms.some(r => !s.roomSt[r.id]) && s.time - this.scanT > 4) { this.scanT = s.time; this.scan() }
       if (!kind) { const e = s.pois.find(p => p.type === 'exit' && !p.used); if (e) { gx = e.x; gz = e.z; kind = 'exit' } }
