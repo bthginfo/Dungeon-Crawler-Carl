@@ -30,6 +30,9 @@ export class Bot {
     if (s.offer) { s.takeBoon(s.offer[rng.int(0, s.offer.length - 1)], s.pois.find(p => p.type === 'shrine' && !p.used && Math.hypot(p.x - P.x, p.z - P.z) < p.r + 1.5)?.id) }
     const foe = s.closest(P.x, P.z, 13); const melee = s.p.cls !== 'resonanz'
     if (P.hp < s.S.maxHp * .4) I.pot = true
+    const H = s.hold; if (H && Math.hypot(P.x - H.p.x, P.z - H.p.z) > H.p.r - .3 ) { if ((this.reT -= dt) <= 0) { this.reT = .4; this.field(H.p.x, H.p.z) } [I.mx, I.mz] = this.dir(P.x, P.z); if (foe) { I.atk = true; I.aim = Math.atan2(foe.x - P.x, foe.z - P.z) } return I }
+    if (s.sweep?.on && s.sweep.x - P.x < 5 && !s.gates.length) { const e = s.pois.find(p => p.type === 'exit')!; if ((this.reT -= dt) <= 0) { this.reT = .4; this.field(e.x, e.z) } [I.mx, I.mz] = this.dir(P.x, P.z); return I }
+    if (H && !foe) return I
     if (foe) {
       const dx = foe.x - P.x, dz = foe.z - P.z, d = Math.hypot(dx, dz) - foe.r, a = Math.atan2(dx, dz); I.aim = a + (rng.next() - .5) * (1 - this.skill) * .5; I.ax = foe.x; I.az = foe.z; const see = s.los(P.x, P.z, foe.x, foe.z)
       const want = melee ? 1.4 : 6; if (!see || d > want + .4) { if (see && d < 6) { I.mx = dx; I.mz = dz } else { if ((this.reT -= dt) <= 0) { this.reT = .4; this.goal = 'foe'; this.field(foe.x, foe.z) } [I.mx, I.mz] = this.dir(P.x, P.z) } } else if (!melee && d < 3.5) { I.mx = -dx; I.mz = -dz } else { const o = Math.sin(s.time * 1.3) > 0 ? 1 : -1; I.mx = dz * o * .6; I.mz = -dx * o * .6 }
@@ -45,7 +48,8 @@ export class Bot {
     // explore: nearest unopened reward, unvisited room, exit
     if ((this.reT -= dt) <= 0) {
       this.reT = .7; let g: Poi | null = null, bd = 1e9; this.field(P.x, P.z); const dd = (x: number, z: number) => this.dist[this.snap(x, z)]; let gx = 0, gz = 0, kind = ''
-      for (const p of s.pois) { if (p.used || p.type === 'exit' || (p.tag === 'rad' && s.p.gold < s.wheelCost(p))) continue; let d = dd(p.x, p.z); if (d >= 1e9) for (const o of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) d = Math.min(d, dd(p.x + o[0], p.z + o[1])); if (s.roomSt[p.room] === 0) d += 25; if (d < bd) { bd = d; g = p; gx = p.x; gz = p.z; kind = 'poi' } }
+      for (const p of s.pois) { if (p.used || p.type === 'exit' || p.type === 'npc' || p.type === 'halt' || p.type === 'halten' && s.hold || s.sweep?.on && p.x > P.x + 5 || (p.tag === 'rad' && s.p.gold < s.wheelCost(p))) continue; let d = dd(p.x, p.z); if (d >= 1e9) for (const o of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) d = Math.min(d, dd(p.x + o[0], p.z + o[1])); if (s.roomSt[p.room] === 0) d += 25; if (d < bd) { bd = d; g = p; gx = p.x; gz = p.z; kind = 'poi' } }
+      if (s.open && kind !== 'poi' && s.hunt) { gx = s.hunt.x; gz = s.hunt.z; kind = 'hunt' }
       for (const r of s.L.rooms) if (!s.roomSt[r.id]) { let d = dd(r.cx, r.cz) + (r.kind === 'boss' ? 400 : 0) + (r.kind === 'exit' ? 200 : 0), x = r.cx, z = r.cz; if (d >= 1e9) for (let i = 0; i < 30 && d >= 1e9; i++) { x = (r.x + rng.range(.5, r.w - .5)) * 2; z = (r.z + rng.range(.5, r.h - .5)) * 2; d = dd(x, z) } if (d < bd) { bd = d; g = null; gx = x; gz = z; kind = 'room' } }
       if (kind !== 'room' && s.L.rooms.some(r => !s.roomSt[r.id]) && s.time - this.scanT > 4) { this.scanT = s.time; this.scan() }
       if (!kind) { const e = s.pois.find(p => p.type === 'exit' && !p.used); if (e) { gx = e.x; gz = e.z; kind = 'exit' } }

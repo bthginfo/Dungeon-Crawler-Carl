@@ -15,7 +15,7 @@ export interface Tele { id: number; shape: 'circle' | 'rect' | 'cone'; x: number
 export interface Drop { id: number; kind: 'gold' | 'item' | 'heal' | 'scrap' | 'core' | 'quest'; x: number; z: number; tx: number; tz: number; t: number; amt: number; item?: Item; tag?: string }
 export interface Minion { id: number; kind: 'turret' | 'buoy' | 'decoy'; x: number; z: number; t: number; dur: number; acc: number; face: number; dmg: number; tick: number; range: number; r: number; v?: number }
 export interface Break { p: Prop; hp: number; id: number; boom: Elem | null; gone: boolean }
-export interface Poi { id: number; type: string; x: number; z: number; r: number; room: number; tag?: string; used: boolean; hold: number; offer?: Boon[] }
+export interface Poi { no?: number; id: number; type: string; x: number; z: number; r: number; room: number; tag?: string; used: boolean; hold: number; offer?: Boon[] }
 export interface Input { mx: number; mz: number; aim: number | null; ax: number; az: number; atk: boolean; dodge: boolean; sk: boolean[]; ult: boolean; pot: boolean; use: boolean }
 export const noInput = (): Input => ({ mx: 0, mz: 0, aim: null, ax: 0, az: 0, atk: false, dodge: false, sk: [false, false, false, false], ult: false, pot: false, use: false })
 export type Ev = { t: string;[k: string]: any }

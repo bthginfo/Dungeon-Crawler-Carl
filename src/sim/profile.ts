@@ -2,6 +2,8 @@ import type { Cls } from '../data/skills'
 import { SKILLS } from '../data/skills'
 import { talentById, TALENTS } from '../data/talents'
 import { baseById, itemMods, itemPower, rollItem, seedIds, SETS, SLOTS, W, type Item, type Slot } from '../data/items'
+import { EPISODES, OLD } from '../data/world'
+import { SCENES } from '../data/story'
 import { Rng } from './rng'
 export interface QuestState { id: string; n: number[]; done?: boolean; claimed?: boolean }
 export interface Profile {
@@ -33,12 +35,12 @@ export const branchSpent = (p: Profile, b: number) => TALENTS[p.cls].filter(x =>
 export const knownSkills = (p: Profile) => SKILLS.filter(s => s.cls === p.cls && s.lvl <= p.lvl)
 export const ultOf = (c: Cls) => SKILLS.find(s => s.cls === c && s.ult)!
 export function newProfile(cls: Cls, name: string, seed = 1): Profile {
-  const r = new Rng(seed), p: Profile = { v: 1, name, cls, lvl: 1, xp: 0, gold: 60, scrap: 0, core: 0, bag: [], equip: {}, talents: {}, slots: [SKILLS.find(s => s.cls === cls)!.id, null, null, null], quests: [], ep: 0, medals: {}, best: {}, flags: {}, ach: [], seen: {}, shop: [], shopT: 0, night: 0, created: Date.now(), st: { kills: 0, deaths: 0, time: 0, gold: 0, falls: 0, breaks: 0, perfect: 0, boss: 0, crits: 0, maxQuote: 0, items: 0, leg: 0, combo: 0 } }
+  const r = new Rng(seed), p: Profile = { v: 1, name, cls, lvl: 1, xp: 0, gold: 60, scrap: 0, core: 0, bag: [], equip: {}, talents: {}, slots: [SKILLS.find(s => s.cls === cls)!.id, null, null, null], quests: [], ep: 0, medals: {}, best: {}, flags: { v4: 1 }, ach: [], seen: {}, shop: [], shopT: 0, night: 0, created: Date.now(), st: { kills: 0, deaths: 0, time: 0, gold: 0, falls: 0, breaks: 0, perfect: 0, boss: 0, crits: 0, maxQuote: 0, items: 0, leg: 0, combo: 0 } }
   p.equip.waffe = rollItem(r, 1, 0, cls, { slot: 'waffe' }); p.equip.torso = rollItem(r, 1, 0, cls, { slot: 'torso' }); p.equip.waffe.fresh = p.equip.torso.fresh = false; return p
 }
 export function gainXp(p: Profile, n: number) { let up = 0; if (p.lvl >= MAXLVL) return 0; p.xp += n; while (p.lvl < MAXLVL && p.xp >= xpNeed(p.lvl)) { p.xp -= xpNeed(p.lvl); p.lvl++; up++; for (const s of SKILLS) if (s.cls === p.cls && s.lvl === p.lvl && !s.ult) { const i = p.slots.indexOf(null); if (i >= 0) p.slots[i] = s.id } } return up }
 export const BAG = 48
-export function restore(raw: any): Profile { const p = raw as Profile; if (!p || p.v !== 1 || !BASE[p.cls]) throw new Error('Spielstand unlesbar'); const f = newProfile(p.cls, p.name); const o = { ...f, ...p, st: { ...f.st, ...p.st } }; o.equip = p.equip; let m = 0; for (const i of [...o.bag, ...o.shop, ...Object.values(o.equip)]) m = Math.max(m, i!.id); seedIds(m + 1); return o }
+export function restore(raw: any): Profile { const p = raw as Profile; if (!p || p.v !== 1 || !BASE[p.cls]) throw new Error('Spielstand unlesbar'); const f = newProfile(p.cls, p.name); const o = { ...f, ...p, st: { ...f.st, ...p.st } }; o.equip = p.equip; o.flags = p.flags ?? {}; if (!o.flags.v4) { o.flags.v4 = 1; if (o.ep > 0 || o.lvl > 1) { o.ep = o.ep >= OLD.length ? EPISODES.length : EPISODES.findIndex(e => e.id === OLD[o.ep]); o.flags.tour = 9; const last = o.ep - 1; for (const s of SCENES) if (s.after && EPISODES.findIndex(e => e.id === s.after) < last) o.flags['s:' + s.id] = 1 } } let m = 0; for (const i of [...o.bag, ...o.shop, ...Object.values(o.equip)]) m = Math.max(m, i!.id); seedIds(m + 1); return o }
 export const slotFor = (p: Profile, it: Item, kind: string): Slot => kind === 'chip' ? (!p.equip.chip1 ? 'chip1' : !p.equip.chip2 ? 'chip2' : itemPower(p.equip.chip1) <= itemPower(p.equip.chip2) ? 'chip1' : 'chip2') : kind as Slot
 
 type Gear = Profile['equip']

@@ -18,7 +18,7 @@ const has = (m: string, alt: string) => models.has(m) ? m : alt
 interface MV { a: Actor; m: Mob; since: number; anim: string; was: string; hit: number; fl: number; ghost: number; seen: number; tx: number; em: number; born: number; dead?: boolean; scale: number }
 interface DV { o: THREE.Object3D; d: Drop; ring?: any; t: number; beam: number }
 const PICK: Record<string, string> = { gold: 'p_gold', heal: 'p_heal', scrap: 'p_scrap', core: 'p_core' }
-const QM: Record<string, string> = { signalkern: 'q_core', band: 'q_tape', schluessel: 'q_key', verteiler: 'q_node', koechin: 'mika', spule: 'q_tape', kamera6: 'kamera7' }
+const QM: Record<string, string> = { signalkern: 'q_core', band: 'q_tape', schluessel: 'q_key', verteiler: 'q_node', koechin: 'mika', spule: 'q_tape', kamera6: 'kamera7', sicherung: 'q_core', frachtbrief: 'v_akte', zaehler: 'q_node', ausweis: 'q_key', leute1: 'v_leute', kiste: 'v_kiste', pizza: 'v_pizza', spule6: 'v_trommel' }
 export interface ViewHooks { ev(e: Ev): void; step(): void }
 /** stream of blown snow: dense in the middle, soft at the rim, torn into streaks that rush along the axis */
 const gust = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: G.tqTime },

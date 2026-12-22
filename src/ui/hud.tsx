@@ -9,6 +9,7 @@ import { QTIER } from '../sim/game'
 import { fmt } from '../render/overlay'
 import { Ic } from './icons'
 import { Pic } from './parts'
+import { Mini } from './map'
 export const TCOL = ['#8fa3b0', '#35dcff', '#58ff8a', '#ffb02e', '#ff2a55']
 export const WHO: Record<string, { n: string; c: string }> = { regie: { n: 'Die Regie', c: '#ffb02e' }, k7: { n: 'Kamera 7', c: '#35dcff' }, vesper: { n: 'Vesper Null', c: '#c18bff' } }
 export const who = (k: string) => WHO[k] ?? (NPC[k] ? { n: NPC[k].name, c: NPC[k].col } : enemyById[k] ? { n: enemyById[k].name, c: '#ff5a78' } : { n: k, c: '#e9f2f7' })
@@ -22,8 +23,8 @@ function Slot({ i }: { i: number }) { const s = hud.value!.sk[i], k = s.id ? ski
 export function Hud() {
   const h = hud.value; if (!h) return null; const p = profile.value!, touch = device.value === 'touch', run = screen.value === 'run', u = ultOf(p.cls), pad = device.value === 'pad'; const inst = 62 + h.q * .88
   return <div class={'hud' + (touch ? ' touch' : '') + (h.hp < h.max * .3 ? ' low' : '') + (h.use ? ' hasuse' : '')}>
-    <div class="mis">{h.mission.map(m => <div class={m.done ? 'ok' : ''}>{m.text}</div>)}{h.chal && <div class="chal" style={{ display: 'block' }}>{h.chal.text} <b class="num">{h.chal.need > 1 ? `${Math.min(h.chal.need, Math.floor(h.chal.have))}/${h.chal.need}` : ''}</b><i style={{ transform: `scaleX(${h.chal.t})` }} /></div>}</div>
-    {run && !(touch && h.boss && innerWidth < innerHeight && false) && <div class="quote"><b style={{ fontStretch: inst + '%', color: TCOL[h.tier] }}>{QTIER[h.tier]}</b><Graph data={[...quoteLog, h.q]} /></div>}
+    <div class="mis">{h.mission.map(m => <div class={m.done ? 'ok' : ''}>{m.text}</div>)}{h.chal && <div class="chal" style={{ display: 'block' }}>{h.chal.text} <b class="num">{h.chal.need > 1 ? `${Math.min(h.chal.need, Math.floor(h.chal.have))}/${h.chal.need}` : ''}</b><i style={{ transform: `scaleX(${h.chal.t})` }} /></div>}{h.gauge && <div class={'gau' + (h.gauge.warn ? ' w' : '')} style={{ '--c': h.gauge.col }}>{h.gauge.text}<i><u style={{ transform: `scaleX(${h.gauge.f})` }} /></i></div>}</div>
+    {run && !(touch && h.boss && innerWidth < innerHeight && false) && <div class="quote"><b style={{ fontStretch: inst + '%', color: TCOL[h.tier] }}>{QTIER[h.tier]}</b><Graph data={[...quoteLog, h.q]} />{!(touch && Math.min(innerWidth, innerHeight) < 600) && <Mini />}</div>}
     {h.boss && <div class="bossb"><b>{h.boss.name}</b><div class="bar"><u class="g" style={{ transform: `scaleX(${h.boss.f})` }} /><u class="h" style={{ transform: `scaleX(${h.boss.f})` }} />{h.boss.marks.map(m => <s style={{ left: m * 100 + '%' }} />)}</div></div>}
     {run && h.combo > 2 && <div class="combo">{h.combo}<span>in Folge</span></div>}
     <div class="bot">
@@ -43,7 +44,7 @@ export function Hud() {
     {settings.value.fps && <div class="fps num">{fps.value} Bilder pro Sekunde, Auflösung {Math.round(game.st.scale * 100)} %</div>}
   </div>
 }
-function Buttons() { rev.value; const h = hud.value!, p = profile.value!, tp = canLearnAny(p) ? talentPoints(p) : 0, nw = p.bag.filter(i => i.fresh).length; const B = (n: string, a: string, t: string, c = 0) => <button class="tb" title={t} aria-label={t} onClick={() => game.act(a)}><Ic n={n} />{c > 0 && <i>{c}</i>}</button>; return <div class="top"><span class="cash num"><Ic n="gold" s={17} />{fmt(h.gold)}</span>{B('bag', 'inv', 'Tasche (I)', nw)}{B('tree', 'talents', 'Talente (T)', tp)}{B('pause', 'pause', 'Pause (Esc)')}</div> }
+function Buttons() { rev.value; const h = hud.value!, p = profile.value!, tp = canLearnAny(p) ? talentPoints(p) : 0, nw = p.bag.filter(i => i.fresh).length; const B = (n: string, a: string, t: string, c = 0) => <button class="tb" title={t} aria-label={t} onClick={() => game.act(a)}><Ic n={n} />{c > 0 && <i>{c}</i>}</button>; return <div class="top"><span class="cash num"><Ic n="gold" s={17} />{fmt(h.gold)}</span>{screen.value === 'run' && h && device.value === 'touch' && Math.min(innerWidth, innerHeight) < 600 && B('map', 'map', 'Karte')}{B('bag', 'inv', 'Tasche (I)', nw)}{B('tree', 'talents', 'Talente (T)', tp)}{B('pause', 'pause', 'Pause (Esc)')}</div> }
 // ---------- touch
 const POS: [number, number][] = [[101, 18], [78, 78], [169, 18], [154, 85]]
 function Touch() {
